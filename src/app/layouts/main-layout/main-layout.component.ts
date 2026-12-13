@@ -6,6 +6,7 @@ import { LoadingService }  from '../../core/services/loading.service';
 import { UserService }     from '../../features/users/services/user.service';
 import { User } from '../../models';
 import Swal from 'sweetalert2';
+import { EstadoConexionComponent } from '../../shared/components/estado-conexion/estado-conexion.component';
 import { filter } from 'rxjs/operators';
 
 interface SubMenuItem {
@@ -27,7 +28,7 @@ interface MenuItem {
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, EstadoConexionComponent],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.css']
 })
@@ -75,13 +76,14 @@ export class MainLayoutComponent implements OnInit {
       label: 'Productos',
       subItems: [
         { path: '/productos/lista',           icon: 'fa-list',          label: 'Productos'           },
-        { path: '/productos/precio-venta',   icon: 'fa-tag',    label: 'Precio de Venta'  },
+        {path: 'movimientos/stock', icon: 'fa-shopping-cart',     label: 'Stock'},
         { path: '/productos/unidad-medida',  icon: 'fa-ruler',  label: 'Unidad de Medida' },
         { path: '/productos/categoria',      icon: 'fa-folder', label: 'Categoría'        }
       ],
       isOpen: false
     },
     {path: '/proveedores', icon: 'fa-truck', label: 'Proveedores'},
+    {path: '/tecnicos', icon: 'fa-helmet-safety', label: 'Panel de técnicos'},
     {path: '/materiales', icon: 'fa-toolbox', label: 'Materiales técnicos'},
     {
       path: '/movimientos',
@@ -91,8 +93,9 @@ export class MainLayoutComponent implements OnInit {
         { path: '/movimientos/movimientos',   icon: 'fa-cart-plus',     label: 'Movimientos'  },
         { path: '/movimientos/gestion-compras',  icon: 'fa-shopping-cart', label: 'Gestiónar Compras' },
         { path: '/movimientos/reporte-compras',  icon: 'fa-chart-line',    label: 'Reporte Compras'   },
-        { path: '/movimientos/alertas', icon: 'fa-exclamation-circle',     label: 'Alertas'   },
-        {path: 'movimientos/stock', icon: 'fa-shopping-cart',     label: 'Stock'}
+        { path: '/movimientos/pedidos', icon: 'fa-truck-ramp-box', label: 'Pedidos a proveedores' },
+        { path: '/movimientos/historial', icon: 'fa-clock-rotate-left', label: 'Historial de inventario' },
+        { path: '/movimientos/cotejo', icon: 'fa-clipboard-check', label: 'Cotejo de inventario' }
 
       ],
       isOpen: false
@@ -130,13 +133,15 @@ export class MainLayoutComponent implements OnInit {
         { path: '/onus/clientes',      icon: 'fa-user-friends',  label: 'Clientes ONU'            },
         { path: '/onus/tipos-cliente', icon: 'fa-user-tag',      label: 'Tipo de Clientes ONU'    },
         { path: '/onus/marcas',        icon: 'fa-tags',          label: 'Marcas de ONU'           },
+        { path: '/onus/modelos',       icon: 'fa-microchip',     label: 'Modelos de ONU'          },
         { path: '/onus/asignar',       icon: 'fa-user-check',    label: 'Asignar ONUs'            },
         { path: '/onus/recojo',        icon: 'fa-truck-loading', label: 'Recojo de ONUs'          },
         { path: '/onus/mantenimiento', icon: 'fa-cogs',          label: 'ONUs en Mantenimiento'   }
       ],
       isOpen: false
     },
-    //{ path: '/deliveries',      icon: 'fa-truck',         label: 'Entregas'     }
+    { path: '/respaldos', icon: 'fa-database', label: 'Respaldos', adminOnly: true },
+    { path: '/auditoria', icon: 'fa-shield-alt', label: 'Auditoría', adminOnly: true },
   ];
 
   ngOnInit(): void {
@@ -180,14 +185,12 @@ export class MainLayoutComponent implements OnInit {
 
   toggleSubmenu(item: MenuItem): void {
     if (!item.subItems) {
-      // Sin submenú → navegar directamente
       this.router.navigate([item.path]);
       return;
     }
     if (this.sidebarOpen()) {
       item.isOpen = !item.isOpen;
     } else {
-      // Sidebar cerrada → abrirla y expandir submenú
       this.sidebarOpen.set(true);
       item.isOpen = true;
     }
@@ -201,7 +204,6 @@ export class MainLayoutComponent implements OnInit {
     return subItems.some(sub => this.router.url.includes(sub.path));
   }
 
-  /** ¿Puede el usuario entrar a esta ruta según su cargo? */
   puede(path: string): boolean {
     return this.authService.canAccess(path);
   }

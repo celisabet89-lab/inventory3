@@ -1,4 +1,3 @@
-// models/client.model.ts
 export interface Client {
   idCliente?: number;
   nombre: string;

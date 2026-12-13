@@ -7,7 +7,8 @@ import { UserService } from '../../users/services/user.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ClienteOnu, ClienteOnuService } from '../services/cliente-onu.service';
 import { CargoUsuario, TipoDestino } from '../services/onu-operaciones.service';
-import { Onu } from '../../../models/onu.model';
+import { ChecklistInstalacion, ITEMS_CHECKLIST, Onu } from '../../../models/onu.model';
+import { MENSAJE_OFFLINE, esRespuestaOffline } from '../../../core/services/offline-queue.service';
 
 interface LineaDetalle {
   onu: Onu;
@@ -33,7 +34,6 @@ export class OnuAsignarComponent implements OnInit {
 
   onus = signal<Onu[]>([]);
   usuarios = signal<string[]>([]);
-  /** Cargo de cada usuario por su nombre, para rellenarlo solo al elegirlo. */
   private cargosPorUsuario = new Map<string, CargoUsuario | ''>();
   detalle = signal<LineaDetalle[]>([]);
   busqueda = signal('');
@@ -48,18 +48,40 @@ export class OnuAsignarComponent implements OnInit {
   clienteId: number | null = null;
   observaciones = '';
 
-  /** ONUs disponibles que todavía no están en el detalle. */
+  readonly itemsChecklist = ITEMS_CHECKLIST;
+  checklist: ChecklistInstalacion = this.checklistVacio();
+  observacionChecklist = '';
+
+  private checklistVacio(): ChecklistInstalacion {
+    return { onuEncendida: false, potenciaOptica: false, fibraLimpia: false, internetProbado: false, wifiConfigurado: false, clienteConforme: false };
+  }
+  get checklistIncompleto(): boolean {
+    return this.itemsChecklist.some(i => !this.checklist[i.clave]);
+  }
+
+  filtroMarca = signal('');
+  filtroModelo = signal('');
+  marcasDisp = computed(() => [...new Set(this.onus().filter(o => o.estado === 'Disponible').map(o => (o.marca ?? '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'es')));
+  modelosDisp = computed(() => {
+    const marca = this.filtroMarca();
+    if (!marca) return [];
+    return [...new Set(this.onus().filter(o => o.estado === 'Disponible' && (o.marca ?? '').trim() === marca)
+      .map(o => (o.modelo ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  });
+  cambiarMarca(v: string): void { this.filtroMarca.set(v); this.filtroModelo.set(''); }
   disponibles = computed(() => {
     const enDetalle = new Set(this.detalle().map(l => l.onu.id));
     const t = this.busqueda().toLowerCase().trim();
     return this.onus()
       .filter(o => o.estado === 'Disponible' && !enDetalle.has(o.id))
+      .filter(o => !this.filtroMarca() || (o.marca ?? '').trim() === this.filtroMarca())
+      .filter(o => !this.filtroModelo() || (o.modelo ?? '').trim() === this.filtroModelo())
       .filter(o => !t || [o.id, o.marca, o.modelo, o.serial, o.mac, (o as any).almacen]
-        .some(v => String(v ?? '').toLowerCase().includes(t)));
+        .some(v => { const x = String(v ?? '').toLowerCase(); const ts = t.replace(/[^0-9a-z]/g, ''); return x.includes(t) || (ts.length > 0 && x.replace(/[^0-9a-z]/g, '').includes(ts)); }));
   });
 
   ngOnInit(): void {
-    // El usuario que está usando el sistema queda seleccionado (y su cargo, si se reconoce)
     const actual = this.auth.getCurrentUser();
     if (actual) {
       this.usuario = nombreUsuario(actual);
@@ -78,7 +100,6 @@ export class OnuAsignarComponent implements OnInit {
     });
   }
 
-  /** Al elegir un usuario, su cargo (Técnico, Administrador, Encargado) se coloca solo. */
   alElegirUsuario(): void {
     this.cargo = this.cargosPorUsuario.get(this.usuario) ?? '';
   }
@@ -133,6 +154,12 @@ export class OnuAsignarComponent implements OnInit {
       return;
     }
 
+    const esCliente = this.tipoDestino === 'CLIENTE';
+    if (esCliente && this.checklistIncompleto && !this.observacionChecklist.trim()) {
+      Swal.fire({ icon: 'warning', title: 'Falta la observación de la lista', text: 'Hay ítems sin marcar en la lista de verificación. Explica el motivo en "Observación de la lista".' });
+      return;
+    }
+
     this.guardando.set(true);
     this.operaciones.asignar({
       fecha: this.fecha,
@@ -142,13 +169,19 @@ export class OnuAsignarComponent implements OnInit {
       empresa: this.tipoDestino === 'EMPRESA' ? this.empresa.trim() : undefined,
       clienteId: this.tipoDestino === 'CLIENTE' && this.clienteId ? Number(this.clienteId) : undefined,
       observaciones: this.observaciones,
+      checklist: esCliente ? JSON.stringify(this.checklist) : undefined,
+      observacionChecklist: esCliente ? this.observacionChecklist.trim() : undefined,
       items: this.detalle().map(l => ({ onuId: l.onu.id!, observaciones: l.observaciones }))
     }).subscribe({
       next: res => {
         this.guardando.set(false);
+        if (esRespuestaOffline(res)) {
+          Swal.fire({ icon: 'info', title: 'Guardada sin conexión', text: MENSAJE_OFFLINE, confirmButtonColor: '#1b6f6f' });
+          this.limpiarTrasEnvio();
+          return;
+        }
         Swal.fire({ icon: 'success', title: 'Asignación registrada', text: this.tipoDestino === 'CLIENTE' ? `${res.length} ONU(s) instaladas en ${destino}.` : `${res.length} ONU(s) asignadas a ${destino}.`, timer: 2200, showConfirmButton: false });
-        this.detalle.set([]);
-        this.observaciones = '';
+        this.limpiarTrasEnvio();
         this.cargar();
       },
       error: err => {
@@ -156,5 +189,12 @@ export class OnuAsignarComponent implements OnInit {
         Swal.fire({ icon: 'error', title: 'No se pudo registrar', text: mensajeError(err) });
       }
     });
+  }
+
+  private limpiarTrasEnvio(): void {
+    this.detalle.set([]);
+    this.observaciones = '';
+    this.checklist = this.checklistVacio();
+    this.observacionChecklist = '';
   }
 }

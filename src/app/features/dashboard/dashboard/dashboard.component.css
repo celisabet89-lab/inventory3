@@ -1,7 +1,6 @@
 :host { display: block; }
 .dash-page { padding: 20px 24px; background: #f3f4f6; min-height: calc(100vh - 64px); box-sizing: border-box; width: 100%; }
 
-/* Encabezado */
 .dash-hero {
   display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 20px 26px; border-radius: 18px; margin-bottom: 16px; color: #fff; position: relative; overflow: hidden;
@@ -18,7 +17,6 @@
 .btn-refrescar:hover:not(:disabled) { background: rgba(255,255,255,.28); }
 .btn-refrescar:disabled { opacity: .7; cursor: wait; }
 
-/* KPIs */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .kpi-card {
   --kc: #1b6f6f; position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; color: inherit;
@@ -42,7 +40,6 @@
 @keyframes brillo { to { background-position: -200% 0; } }
 .kpi-grid.cargando .kpi-card:not(.skeleton) { opacity: .6; }
 
-/* Tarjetas */
 .dash-card { background: #fff; border-radius: 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(16,24,40,.06); overflow: hidden; }
 .card-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-bottom: 1px solid #f3f4f6; }
 .card-header h3 { margin: 0; font-size: 15px; color: #111827; display: flex; align-items: center; gap: 10px; }
@@ -50,7 +47,6 @@
 .ver-todo { font-size: 13px; color: #1b6f6f; text-decoration: none; font-weight: 700; }
 .ver-todo:hover { text-decoration: underline; }
 
-/* Gráficos */
 .charts-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; margin-bottom: 14px; }
 .charts-row:has(> .dash-card:only-child) { grid-template-columns: 1fr; }
 .onu-chart-wrap { display: flex; align-items: center; gap: 22px; padding: 18px 20px; flex-wrap: wrap; justify-content: center; }
@@ -65,7 +61,6 @@
 .punto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .bar-wrap { position: relative; height: 220px; padding: 14px 18px 18px; }
 
-/* Fila inferior */
 .dash-row { display: grid; grid-template-columns: 1fr 380px; gap: 14px; }
 .dash-row.sin-actividad { grid-template-columns: 1fr; }
 .dash-row.sin-actividad .quick-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }

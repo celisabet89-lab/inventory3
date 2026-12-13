@@ -1,4 +1,3 @@
-// categoria.service.ts
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -22,7 +21,6 @@ export class CategoriaService {
   }
 
   create(data: any): Observable<any> {
-    console.log('Token enviado:', localStorage.getItem('token'));
     return this.http.post<any>(this.api, data, { headers: this.getHeaders() });
   }
 

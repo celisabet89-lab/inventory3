@@ -8,19 +8,25 @@ import { ProductService } from '../services/product.service';
 import { OnuOperacionesService, cargoDe, mensajeError, nombreUsuario } from '../../onus/services/onu-operaciones.service';
 import { OnuService } from '../../onus/services/onu.service';
 import { Onu } from '../../../models/onu.model';
-import { AsignacionMaterial, MaterialTecnicoService } from '../services/material-tecnico.service';
+import { AsignacionMaterial, DevolucionMaterial, MaterialTecnicoService, UsoMaterial } from '../services/material-tecnico.service';
+import { BuscarClienteComponent } from '../../../shared/components/buscar-cliente.component';
+import { ClienteOnu } from '../../onus/services/cliente-onu.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 import { imprimirRecibo, usuarioEmisor } from '../../../shared/documento/recibo.util';
 
 declare const BarcodeDetector: any;
 
+import { MENSAJE_OFFLINE, esRespuestaOffline } from '../../../core/services/offline-queue.service';
+
 @Component({
   selector: 'app-material-tecnico',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, BuscarClienteComponent, PageSizeComponent, PagerComponent, PaginarPipe],
   templateUrl: '../material-tecnico/material-tecnico.component.html',
-  styleUrls: ['../../../shared/onu-pantalla.css', '../material-tecnico/material-tecnico.component.css']
+  styleUrls: ['../../../shared/onu-pantalla.css', '../material-tecnico/material-tecnico.component.css', '../../../shared/components/formato-usuarios.css']
 })
 export class MaterialTecnicoComponent implements OnInit, OnDestroy {
   private svc = inject(MaterialTecnicoService);
@@ -29,23 +35,17 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
   private onuOps = inject(OnuOperacionesService);
   private userSvc = inject(UserService);
   private productSvc = inject(ProductService);
-
-  /** El técnico solo ve y gestiona lo que tiene a su nombre. */
   readonly esTecnico = this.auth.rol() === 'TECNICO';
 
   asignaciones = signal<AsignacionMaterial[]>([]);
   tecnicos = signal<{ id: number; nombre: string }[]>([]);
   materiales = signal<any[]>([]);
-
-  // ---- ONU's que se entregan junto con el material ----
   onusTodas = signal<Onu[]>([]);
   onusElegidas = signal<Onu[]>([]);
   codigoOnu = signal('');
   busquedaOnu = signal('');
-  /** Cambia cada vez que se escribe en la MAC, para filtrar la lista en vivo. */
   macTick = signal(0);
   selectorOnuAbierto = signal(false);
-  /** ONU's disponibles que aún no se eligieron. */
   onusDisponibles = computed(() => {
     const elegidas = new Set(this.onusElegidas().map(o => o.id));
     const t = this.busquedaOnu().toLowerCase().trim();
@@ -60,31 +60,31 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
   cargando = signal(false);
   guardando = signal(false);
   formAbierto = signal(false);
-
   busqueda = signal('');
   filtroEstado = signal('');
   filtroTecnico = signal<number | ''>('');
+  pagina = signal(1);
+  tamano = signal(10);
   detalleAbierto = signal<AsignacionMaterial | null>(null);
 
-  form = { tecnicoId: 0, destino: '' };
-
-  /** Carrito de materiales de la entrega actual. */
+  form = { tecnicoId: 0 };
   lineas = signal<{ productoId: number; cantidad: number }[]>([]);
   nuevoMaterial = { productoId: 0, cantidad: 1 };
   busquedaMat = signal('');
   codigoEscaneado = signal('');
-
-  /** Material elegido en la lista (método, no computed: `nuevoMaterial` no es un signal). */
   materialElegido(): any | null {
     return this.materiales().find(m => m.idProducto === Number(this.nuevoMaterial.productoId)) ?? null;
   }
-
-  /** Materiales aún no agregados al carrito (y filtrados por la búsqueda). */
   disponibles = computed(() => {
     const usados = new Set(this.lineas().map(l => l.productoId));
     const t = this.busquedaMat().toLowerCase().trim();
     return this.materiales().filter(m => !usados.has(m.idProducto) && (!t || String(m.articulo).toLowerCase().includes(t)));
   });
+  sugeridos = computed(() => this.disponibles().slice(0, 5));
+
+  elegirMaterial(m: any): void {
+    this.nuevoMaterial = { productoId: m.idProducto, cantidad: 1 };
+  }
 
   lineasDetalle = computed(() => this.lineas().map(l => {
     const m = this.materiales().find(x => x.idProducto === l.productoId);
@@ -101,8 +101,9 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
       (!tec || a.tecnicoId === Number(tec)) &&
       (!t || `${a.tecnicoNombre} ${a.producto?.articulo ?? ''} ${a.destino ?? ''}`.toLowerCase().includes(t)));
   });
+  totalEnPoder = computed(() => this.asignaciones().reduce((n, a) => n + (a.pendiente || 0), 0));
+  sinConfirmar = computed(() => this.asignaciones().filter(a => !a.fechaConfirmacion && (a.pendiente || 0) > 0).length);
 
-  /** Una sola fila por entrega: mismo técnico, quien entrega y minuto de registro. */
   grupos = computed(() => {
     const mapa = new Map<string, { clave: string; items: AsignacionMaterial[] }>();
     for (const a of this.filtradas()) {
@@ -131,6 +132,7 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.cargar();
+    this.cargarDevoluciones();
     if (!this.esTecnico) this.cargarCatalogos();
   }
 
@@ -144,8 +146,6 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
       }
     });
   }
-
-  /** Los productos de categoría ONU no son material: las ONU's se entregan por su MAC. */
   private esCategoriaOnu(p: any): boolean {
     const c = p?.categoria;
     const nombre = typeof c === 'string' ? c : (c?.nombre ?? c?.name ?? '');
@@ -168,7 +168,7 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
   }
 
   nueva(): void {
-    this.form = { tecnicoId: 0, destino: '' };
+    this.form = { tecnicoId: 0 };
     this.lineas.set([]);
     this.nuevoMaterial = { productoId: 0, cantidad: 1 };
     this.busquedaMat.set('');
@@ -188,6 +188,7 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     if (cant > (m.unidad ?? 0)) { Swal.fire({ icon: 'warning', title: 'Stock insuficiente', text: `Solo hay ${m.unidad} de ${m.articulo}.` }); return; }
     this.lineas.update(l => [...l, { productoId: m.idProducto, cantidad: cant }]);
     this.nuevoMaterial = { productoId: 0, cantidad: 1 };
+    this.busquedaMat.set('');
   }
 
   quitarLinea(productoId: number): void {
@@ -201,35 +202,50 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
   asignar(): void {
     const tec = this.tecnicos().find(t => t.id === Number(this.form.tecnicoId));
     if (!tec) { Swal.fire({ icon: 'warning', title: 'Falta el técnico', text: 'Elige a quién se le entrega el material.' }); return; }
-
-    // Si dejó un material elegido sin pulsar "Agregar", lo incluimos.
     if (this.nuevoMaterial.productoId) this.agregarLinea();
     const detalle = this.lineasDetalle();
     if (!detalle.length && !this.onusElegidas().length) { Swal.fire({ icon: 'warning', title: 'Entrega vacía', text: 'Agrega al menos un material o una ONU.' }); return; }
     const mala = detalle.find(l => !l.cantidad || l.cantidad <= 0 || l.cantidad > l.stock);
     if (mala) { Swal.fire({ icon: 'warning', title: 'Revisa las cantidades', text: `${mala.articulo}: ingresa entre 1 y ${mala.stock}.` }); return; }
 
-    const yo: any = this.auth.getCurrentUser();
-    const base = { tecnicoId: tec.id, tecnicoNombre: tec.nombre, destino: this.form.destino.trim(), asignadoPor: nombreUsuario(yo), cargoAsignador: cargoDe(yo) };
-    this.guardando.set(true);
+    this.confirmarEntrega(tec, detalle).then(ok => { if (ok) this.enviarEntrega(tec, detalle); });
+  }
+  private async confirmarEntrega(tec: { id: number; nombre: string }, detalle: { articulo: string; cantidad: number; stock: number }[]): Promise<boolean> {
+    const filas = detalle.map(l => `<tr><td style="text-align:left;padding:4px 8px">${l.articulo}</td>
+      <td style="padding:4px 8px"><b>${l.cantidad}</b></td><td style="padding:4px 8px">${l.stock}</td>
+      <td style="padding:4px 8px;color:${l.stock - l.cantidad <= 0 ? '#dc2626' : '#166534'}"><b>${l.stock - Number(l.cantidad)}</b></td></tr>`).join('');
+    const onus = this.onusElegidas().length;
+    const r = await Swal.fire({
+      icon: 'question', title: 'Confirmar entrega de material', width: 640,
+      html: `<p style="margin:0 0 8px">Técnico: <b>${tec.nombre}</b></p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#f3f4f6">
+        <th style="text-align:left;padding:4px 8px">Material</th><th>Entrega</th><th>Almacén principal</th><th>Quedará</th></tr></thead><tbody>${filas}</tbody></table>
+        ${onus ? `<p style="margin:8px 0 0">+ ${onus} ONU(s)</p>` : ''}
+        <p style="margin:10px 0 0;color:#6b7280;font-size:13px">La cantidad se descuenta automáticamente del stock del almacén principal y queda registrada a nombre del técnico.</p>`,
+      showCancelButton: true, confirmButtonText: 'Sí, entregar', cancelButtonText: 'Revisar', confirmButtonColor: '#1b6f6f'
+    });
+    return r.isConfirmed;
+  }
 
-    // Una asignación por material; se envían en paralelo y se informa cuáles fallaron.
+  private enviarEntrega(tec: { id: number; nombre: string }, detalle: { productoId: number; articulo: string; cantidad: number; stock: number }[]): void {
+    const yo: any = this.auth.getCurrentUser();
+    const base = { tecnicoId: tec.id, tecnicoNombre: tec.nombre, asignadoPor: nombreUsuario(yo), cargoAsignador: cargoDe(yo) };
+    this.guardando.set(true);
     const onus = this.onusElegidas();
     const pedidoOnus$ = onus.length
       ? this.onuOps.asignar({
         tipoDestino: 'USUARIO', usuario: tec.nombre, cargo: 'Técnico',
-        observaciones: this.form.destino.trim(),
         items: onus.map(o => ({ onuId: o.id!, observaciones: '' }))
-      }).pipe(map(() => ({ ok: true, error: '' })), catchError(e => of({ ok: false, error: mensajeError(e) })))
-      : of({ ok: true, error: '' });
+      }).pipe(map(r => ({ ok: true, error: '', offline: esRespuestaOffline(r) })), catchError(e => of({ ok: false, error: mensajeError(e), offline: false })))
+      : of({ ok: true, error: '', offline: false });
 
     forkJoin([
       detalle.length ? forkJoin(detalle.map(l =>
         this.svc.asignar({ ...base, productoId: l.productoId, cantidad: Number(l.cantidad) }).pipe(
-          map(() => ({ ok: true, articulo: l.articulo, error: '' })),
-          catchError(e => of({ ok: false, articulo: l.articulo, error: mensajeError(e) }))
+          map(r => ({ ok: true, articulo: l.articulo, error: '', offline: esRespuestaOffline(r) })),
+          catchError(e => of({ ok: false, articulo: l.articulo, error: mensajeError(e), offline: false }))
         )
-      )) : of([] as { ok: boolean; articulo: string; error: string }[]),
+      )) : of([] as { ok: boolean; articulo: string; error: string; offline: boolean }[]),
       pedidoOnus$
     ]).subscribe(([res, resOnu]) => {
       this.guardando.set(false);
@@ -240,11 +256,15 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
       } else if (onus.length) {
         this.onusElegidas.set([]);
       }
-      if (!fallos.length && resOnu.ok) {
+      const sinConexion = resOnu.offline || res.some(r => r.offline);
+      if (!fallos.length && resOnu.ok && sinConexion) {
+        this.formAbierto.set(false);
+        this.lineas.set([]);
+        Swal.fire({ icon: 'info', title: 'Guardada sin conexión', text: MENSAJE_OFFLINE, confirmButtonColor: '#1b6f6f' });
+      } else if (!fallos.length && resOnu.ok) {
         this.formAbierto.set(false);
         Swal.fire({ icon: 'success', title: 'Entrega registrada', text: `${ok} material(es)` + (onus.length ? ` y ${onus.length} ONU(s)` : '') + ` para ${tec.nombre}`, timer: 2000, showConfirmButton: false });
       } else if (fallos.length) {
-        // Se conservan en el carrito solo los que fallaron para reintentar.
         const fallaron = new Set(detalle.filter(l => fallos.some(f => f.articulo === l.articulo)).map(l => l.productoId));
         this.lineas.update(l => l.filter(x => fallaron.has(x.productoId)));
         Swal.fire({
@@ -258,7 +278,6 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** El técnico confirma que recibió físicamente el material. */
   async confirmar(a: AsignacionMaterial): Promise<void> {
     const r = await Swal.fire({
       title: 'Confirmar recepción',
@@ -273,7 +292,6 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Escáner (lector USB o teclado): al pulsar Enter busca el producto por su código de barras. */
   escanear(): void {
     const codigo = this.codigoEscaneado().trim();
     if (!codigo) return;
@@ -289,7 +307,6 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ---- MAC en 6 bloques (XX:XX:XX:XX:XX:XX) ----
   readonly macIdx = [0, 1, 2, 3, 4, 5];
   macParts: string[] = ['', '', '', '', '', ''];
   scannerAbierto = signal(false);
@@ -333,14 +350,12 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     this.agregarOnuPorCodigo(mac);
   }
 
-  /** Busca por MAC (sin importar los separadores), serial, QR o código interno. */
   private agregarOnuPorCodigo(codigo: string, reintento = false): void {
     const norm = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
     const c = norm(codigo);
     const o = this.onusTodas().find(x => [x.mac, x.serial, x.codigoQR, x.id].some(v => norm(v) === c));
     if (!o) {
       if (!reintento) {
-        // Puede ser una ONU recién registrada: se recarga la lista y se vuelve a buscar.
         this.onuSvc.getAll().subscribe({
           next: l => { this.onusTodas.set(l); this.agregarOnuPorCodigo(codigo, true); },
           error: () => this.agregarOnuPorCodigo(codigo, true)
@@ -355,7 +370,6 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     this.onusElegidas.update(l => [...l, o]);
   }
 
-  // ---- Cámara ----
   async abrirCamara(): Promise<void> {
     this.scannerAbierto.set(true);
     setTimeout(() => this.iniciarCamara(), 150);
@@ -404,17 +418,46 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
   agregarOnu(o: Onu): void { this.onusElegidas.update(l => [...l, o]); }
   quitarOnu(o: Onu): void { this.onusElegidas.update(l => l.filter(x => x.id !== o.id)); }
 
-  async registrar(a: AsignacionMaterial, tipo: 'uso' | 'devolver'): Promise<void> {
-    const uso = tipo === 'uso';
+  usoAbierto = signal<AsignacionMaterial | null>(null);
+  usoForm = { tipo: '' as '' | 'INSTALACION' | 'MANTENIMIENTO', cantidad: 1, detalle: '' };
+  usoCliente = signal<ClienteOnu | null>(null);
+  ahora = signal(new Date());
+
+  abrirUso(a: AsignacionMaterial): void {
+    this.usoForm = { tipo: '', cantidad: 1, detalle: '' };
+    this.usoCliente.set(null);
+    this.ahora.set(new Date());
+    this.usoAbierto.set(a);
+  }
+  cerrarUso(): void { this.usoAbierto.set(null); }
+
+  guardarUso(): void {
+    const a = this.usoAbierto();
+    if (!a) return;
+    const f = this.usoForm, c = this.usoCliente();
+    if (!f.tipo) { Swal.fire({ icon: 'warning', title: 'Falta el tipo', text: 'Indica si es una instalación o un mantenimiento.' }); return; }
+    if (!c?.id) { Swal.fire({ icon: 'warning', title: 'Falta el cliente', text: 'Busca y elige el cliente al que se destinó el material.' }); return; }
+    const cant = Number(f.cantidad);
+    if (!cant || cant <= 0 || cant > a.pendiente) { Swal.fire({ icon: 'warning', title: 'Cantidad inválida', text: `Ingresa entre 1 y ${a.pendiente}.` }); return; }
+    this.guardando.set(true);
+    this.svc.registrarUso(a.id, { cantidad: cant, tipo: f.tipo, clienteId: c.id, detalle: f.detalle.trim() }).subscribe({
+      next: () => {
+        this.guardando.set(false); this.cerrarUso(); this.cargar();
+        Swal.fire({ icon: 'success', title: 'Uso registrado', text: `${cant} × ${a.producto?.articulo} · ${f.tipo === 'INSTALACION' ? 'Instalación' : 'Mantenimiento'} · ${c.nombre}`, timer: 2200, showConfirmButton: false });
+      },
+      error: e => { this.guardando.set(false); Swal.fire({ icon: 'error', title: 'No se pudo registrar', text: mensajeError(e) }); }
+    });
+  }
+
+  async devolver(a: AsignacionMaterial): Promise<void> {
+    const yo = nombreUsuario(this.auth.getCurrentUser() as any);
     const r = await Swal.fire({
-      title: uso ? 'Registrar material usado' : 'Devolver material al almacén',
+      title: 'Devolver material al almacén',
       html: `<p style="margin:0 0 10px;color:#6b7280">${a.producto?.articulo ?? ''} · en poder del técnico: <b>${a.pendiente}</b></p>
              <input id="sw-cant" type="number" min="1" max="${a.pendiente}" value="1" class="swal2-input" placeholder="Cantidad">
-             <input id="sw-det" type="text" class="swal2-input" placeholder="${uso ? 'Cliente / instalación (opcional)' : 'Motivo (opcional)'}">`,
-      showCancelButton: true,
-      confirmButtonText: uso ? 'Registrar uso' : 'Devolver',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#1b6f6f',
+             <input id="sw-det" type="text" class="swal2-input" placeholder="Motivo (opcional)">
+             <p style="margin:10px 0 0;font-size:13px;color:#92400e">El stock <b>no aumenta</b> hasta que el encargado o administrador confirme que recibió el material físicamente.</p>`,
+      showCancelButton: true, confirmButtonText: 'Solicitar devolución', cancelButtonText: 'Cancelar', confirmButtonColor: '#1b6f6f',
       preConfirm: () => {
         const cant = Number((document.getElementById('sw-cant') as HTMLInputElement).value);
         if (!cant || cant <= 0 || cant > a.pendiente) { Swal.showValidationMessage(`Ingresa una cantidad entre 1 y ${a.pendiente}`); return false; }
@@ -423,12 +466,67 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
     });
     if (!r.isConfirmed || !r.value) return;
     const { cant, det } = r.value as { cant: number; det: string };
-    const peticion = uso ? this.svc.registrarUso(a.id, cant, det) : this.svc.devolver(a.id, cant, det);
-    peticion.subscribe({
-      next: () => { this.cargar(); if (!this.esTecnico) this.cargarCatalogos(); },
+    this.svc.devolver(a.id, cant, det, yo).subscribe({
+      next: () => { this.cargar(); this.cargarDevoluciones();
+        Swal.fire({ icon: 'info', title: 'Devolución pendiente de validar', text: 'Queda registrada a tu nombre. El stock se actualiza cuando el almacén confirme la recepción.', timer: 2800, showConfirmButton: false }); },
       error: e => Swal.fire({ icon: 'error', title: 'Error', text: mensajeError(e) })
     });
   }
+
+  devolucionesAbierto = signal(false);
+  devoluciones = signal<DevolucionMaterial[]>([]);
+  filtroDev = signal<'PENDIENTE' | ''>('PENDIENTE');
+  pendientesDev = computed(() => this.devoluciones().filter(d => d.estado === 'PENDIENTE').length);
+  devolucionesVista = computed(() => this.devoluciones().filter(d => !this.filtroDev() || d.estado === this.filtroDev()));
+
+  cargarDevoluciones(): void {
+    this.svc.devoluciones(undefined, this.esTecnico ? this.miId : undefined).subscribe({ next: d => this.devoluciones.set(d), error: () => {} });
+  }
+  abrirDevoluciones(): void { this.cargarDevoluciones(); this.devolucionesAbierto.set(true); }
+
+  async validarDev(d: DevolucionMaterial): Promise<void> {
+    const r = await Swal.fire({
+      icon: 'question', title: 'Confirmar recepción física',
+      html: `¿Recibiste <b>${d.cantidad} × ${d.producto}</b> devueltos por <b>${d.devueltoPor || d.tecnicoNombre}</b>?<br><small>Al confirmar, el stock del almacén principal aumenta.</small>`,
+      showCancelButton: true, confirmButtonText: 'Sí, lo recibí', cancelButtonText: 'Cancelar', confirmButtonColor: '#1b6f6f'
+    });
+    if (!r.isConfirmed) return;
+    this.svc.validarDevolucion(d.id, nombreUsuario(this.auth.getCurrentUser() as any)).subscribe({
+      next: () => { this.cargarDevoluciones(); this.cargar(); this.cargarCatalogos(); },
+      error: e => Swal.fire({ icon: 'error', title: 'No se pudo validar', text: mensajeError(e) })
+    });
+  }
+
+  async rechazarDev(d: DevolucionMaterial): Promise<void> {
+    const r = await Swal.fire({
+      icon: 'warning', title: 'Rechazar devolución', input: 'text', inputPlaceholder: 'Motivo del rechazo',
+      text: 'El material vuelve a figurar en poder del técnico y el stock no cambia.',
+      showCancelButton: true, confirmButtonText: 'Rechazar', cancelButtonText: 'Cancelar', confirmButtonColor: '#dc2626'
+    });
+    if (!r.isConfirmed) return;
+    this.svc.rechazarDevolucion(d.id, nombreUsuario(this.auth.getCurrentUser() as any), String(r.value ?? '')).subscribe({
+      next: () => { this.cargarDevoluciones(); this.cargar(); },
+      error: e => Swal.fire({ icon: 'error', title: 'No se pudo rechazar', text: mensajeError(e) })
+    });
+  }
+  historialAbierto = signal(false);
+  usos = signal<UsoMaterial[]>([]);
+  usoTipo = signal('');
+  usoTexto = signal('');
+  usoTecnico = signal<number | ''>('');
+  usosVista = computed(() => {
+    const t = this.usoTexto().toLowerCase().trim();
+    return this.usos().filter(u => (!this.usoTipo() || u.tipo === this.usoTipo()) &&
+      (!t || `${u.clienteNombre} ${u.clienteCi ?? ''} ${u.numeroContrato ?? ''} ${u.producto?.articulo ?? ''} ${u.tecnicoNombre}`.toLowerCase().includes(t)));
+  });
+  usoTotal = computed(() => this.usosVista().reduce((s, u) => s + (u.cantidad || 0), 0));
+
+  abrirHistorial(): void {
+    this.historialAbierto.set(true);
+    const tid = this.esTecnico ? this.miId : (Number(this.usoTecnico()) || undefined);
+    this.svc.usos({ tecnicoId: tid }).subscribe({ next: u => this.usos.set(u), error: e => Swal.fire({ icon: 'error', title: 'Error', text: mensajeError(e) }) });
+  }
+  cambiarTecnicoUso(v: number | ''): void { this.usoTecnico.set(v); this.abrirHistorial(); }
 
   async anular(a: AsignacionMaterial): Promise<void> {
     const r = await Swal.fire({
@@ -441,8 +539,6 @@ export class MaterialTecnicoComponent implements OnInit, OnDestroy {
       error: e => Swal.fire({ icon: 'error', title: 'No se pudo anular', text: mensajeError(e) })
     });
   }
-
-  /** Acta de entrega de material (se imprime con el recibo compartido). */
   imprimirActa(a: AsignacionMaterial): void {
     const fmt = (f?: string) => f ? new Date(f).toLocaleString('es-BO') : '—';
     imprimirRecibo({

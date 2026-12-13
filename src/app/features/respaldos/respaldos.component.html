@@ -1,0 +1,86 @@
+<div class="onu-page">
+  <div class="page-header">
+    <div class="header-left">
+      <span class="header-icon"><i class="fas fa-database"></i></span>
+      <div>
+        <h2>Respaldos</h2>
+        <span class="header-sub">Copias de seguridad de la base de datos. Se genera una cada día a las 02:00 y se conservan las últimas 14.</span>
+      </div>
+    </div>
+    <button type="button" class="btn-nuevo" (click)="crear()" [disabled]="creando()">
+      <i class="fas fa-plus"></i> {{ creando() ? 'Creando copia...' : 'Crear copia ahora' }}
+    </button>
+  </div>
+
+  @if (resultado(); as r) {
+    <div class="resultado" [class.res-ok]="r.exitoso" [class.res-mal]="!r.exitoso" role="status">
+      <i class="fas" [class.fa-check-circle]="r.exitoso" [class.fa-exclamation-triangle]="!r.exitoso"></i>
+      <div>
+        <strong>{{ r.archivo }}</strong>: {{ r.mensaje }}
+        @if (r.exitoso) {
+          <div class="res-detalle">{{ r.registrosRestaurados | number }} registros restaurados de {{ r.registrosActuales | number }} actuales, en {{ r.duracionSegundos | number:'1.0-1' }} s.</div>
+        }
+      </div>
+    </div>
+  }
+  @if (error()) {
+    <div class="resultado res-mal" role="alert"><i class="fas fa-exclamation-triangle"></i> {{ error() }}</div>
+  }
+
+  <section class="card">
+    <div class="rsp-barra">
+      <h3 class="rsp-titulo">Copias disponibles <span class="rsp-cuenta">{{ copias().length }}</span></h3>
+      <app-page-size [(size)]="tamano" [(page)]="pagina" />
+    </div>
+
+    <div class="sl-table-wrap">
+      <table class="sl-table sl-table--sm">
+        <thead><tr><th>#</th><th>Archivo</th><th>Fecha</th><th>Tamaño</th><th>Opciones</th></tr></thead>
+        <tbody>
+          @for (c of copias() | paginar:pagina():tamano(); track c.nombre; let i = $index) {
+            <tr>
+              <td>{{ (pagina() - 1) * tamano() + i + 1 }}</td>
+              <td class="archivo">{{ c.nombre }}</td>
+              <td class="nowrap">{{ c.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="nowrap">{{ tamanoLegible(c.bytes) }}</td>
+              <td>
+                <div class="rsp-acc">
+                  <button type="button" class="btn-sm" (click)="descargar(c)" title="Descargar la copia"><i class="fas fa-download"></i> Descargar</button>
+                  <button type="button" class="btn-sm btn-sec" (click)="verificar(c)" [disabled]="verificando() !== null" title="Restaurar en una base temporal y comparar">
+                    <i class="fas fa-check-double"></i> {{ verificando() === c.nombre ? 'Verificando...' : 'Verificar' }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="vacio-fila">{{ cargando() ? 'Cargando...' : 'Todavía no hay copias. Pulsa Crear copia ahora.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [(page)]="pagina" [total]="copias().length" [size]="tamano()" />
+  </section>
+
+  <section class="card">
+    <h3 class="rsp-titulo">Pruebas de recuperación <span class="rsp-sub">Cada domingo a las 03:30 se restaura la última copia en una base temporal y se compara con la base real.</span></h3>
+    <div class="sl-table-wrap">
+      <table class="sl-table sl-table--sm">
+        <thead><tr><th>Fecha</th><th>Archivo</th><th>Resultado</th><th>Tablas</th><th>Registros</th></tr></thead>
+        <tbody>
+          @for (p of pruebas(); track p.fecha + p.archivo) {
+            <tr>
+              <td class="nowrap">{{ p.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="archivo">{{ p.archivo }}</td>
+              <td><span class="rsp-estado" [class.e-ok]="p.exitoso" [class.e-error]="!p.exitoso">{{ p.exitoso ? 'Correcta' : 'Con errores' }}</span>
+                <div class="rsp-msg">{{ p.mensaje }}</div></td>
+              <td>{{ p.tablasRestauradas ?? '—' }}</td>
+              <td>{{ p.registrosRestaurados ?? '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="vacio-fila">Todavía no se ha hecho ninguna prueba de recuperación.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

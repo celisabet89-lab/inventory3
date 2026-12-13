@@ -11,7 +11,6 @@ export interface Cobro {
   formaPago: string;
   observaciones?: string;
   clienteNombre?: string;
-  /** Los cobros antiguos pueden venir sin estado: se consideran ACTIVO. */
   estado?: 'ACTIVO' | 'ANULADO';
   motivoAnulacion?: string;
   fechaAnulacion?: string;

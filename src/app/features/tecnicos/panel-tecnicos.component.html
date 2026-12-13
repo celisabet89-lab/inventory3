@@ -1,0 +1,141 @@
+<div class="users-page">
+  <div class="page-header">
+    <div class="header-left">
+      <span class="header-icon"><i class="fas fa-user-gear"></i></span>
+      <div>
+        <h2>{{ esTecnico ? 'Mi panel de técnico' : 'Panel de técnicos' }}</h2>
+        <span class="header-sub">Control de materiales: existencias asignadas, consumo registrado y detalle por técnico</span>
+      </div>
+    </div>
+    <button type="button" class="btn-nuevo" (click)="cargar()"><i class="fas fa-rotate"></i> Actualizar</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card s-total">
+      <span class="stat-icon"><i class="fas fa-box-open"></i></span>
+      <div><p class="stat-val">{{ totales().entregado }}</p><p class="stat-lbl">Material entregado</p></div>
+    </div>
+    <div class="stat-card s-tec">
+      <span class="stat-icon"><i class="fas fa-toolbox"></i></span>
+      <div><p class="stat-val">{{ totales().enPoder }}</p><p class="stat-lbl">En poder del técnico</p></div>
+    </div>
+    <div class="stat-card s-enc">
+      <span class="stat-icon"><i class="fas fa-chart-line"></i></span>
+      <div><p class="stat-val">{{ totales().usado }}</p><p class="stat-lbl">Gastado</p></div>
+    </div>
+    <div class="stat-card s-admin">
+      <span class="stat-icon"><i class="fas fa-wifi"></i></span>
+      <div><p class="stat-val">{{ totales().onus }}</p><p class="stat-lbl">ONUs en su poder</p></div>
+    </div>
+  </div>
+
+  @if (!esTecnico) {
+    <div class="bar-filtros">
+      <select class="f-sel" [ngModel]="tecnicoSel()" (ngModelChange)="elegir($event)" aria-label="Técnico">
+        <option value="">Todos los técnicos</option>
+        @for (t of tecnicos(); track t.id) { <option [ngValue]="t.id">{{ t.nombre }}</option> }
+      </select>
+    </div>
+
+    <div class="table-wrap resumen-wrap">
+      <div class="tbl-scroll">
+        <table class="usr-table">
+          <thead><tr>
+            <th>#</th><th>Técnico</th><th>Entregas</th><th>Entregado</th><th>Gastado</th><th>Devuelto</th><th>En su poder</th><th>ONUs</th><th>Última entrega</th>
+          </tr></thead>
+          <tbody>
+            @for (r of resumenes(); track r.tecnico.id; let i = $index) {
+              <tr class="fila-click" (click)="elegir(r.tecnico.id)">
+                <td class="tc gray">{{ i + 1 }}</td>
+                <td><div class="usr-cell"><span class="usr-avatar">{{ r.tecnico.nombre.charAt(0).toUpperCase() }}</span><span class="usr-nombre">{{ r.tecnico.nombre }}</span></div></td>
+                <td>{{ r.entregas }}</td>
+                <td>{{ r.entregado }}</td>
+                <td><b class="num-gasto">{{ r.usado }}</b></td>
+                <td>{{ r.devuelto }}</td>
+                <td><span class="pill" [class.pill-cero]="r.enPoder === 0">{{ r.enPoder }}</span></td>
+                <td>{{ r.onus }}</td>
+                <td>{{ r.ultima ? (r.ultima | date:'dd/MM/yyyy') : '—' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9" class="vacio">{{ cargando() ? 'Cargando...' : 'No hay técnicos registrados' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <section class="panel-card">
+    <h3><i class="fas fa-chart-simple"></i> Material por producto
+      @if (!esTecnico && tecnicoSel() === '') { <small>(todos los técnicos)</small> }
+    </h3>
+    @for (m of porMaterial(); track m.material) {
+      <div class="mat-fila">
+        <div class="mat-nombre">{{ m.material }}</div>
+        <div class="mat-barra" [title]="'Gastado: ' + m.usado + ' de ' + m.entregado">
+          <span class="mat-usado" [style.width.%]="(m.usado / maxUsado()) * 100"></span>
+        </div>
+        <div class="mat-datos">
+          <span>Entregado <b>{{ m.entregado }}</b></span>
+          <span>Gastado <b class="num-gasto">{{ m.usado }}</b></span>
+          <span>Devuelto <b>{{ m.devuelto }}</b></span>
+          <span>En poder <b>{{ m.enPoder }}</b></span>
+        </div>
+      </div>
+    } @empty {
+      <p class="vacio">{{ cargando() ? 'Cargando...' : 'Sin materiales entregados.' }}</p>
+    }
+  </section>
+
+  <section class="panel-card">
+    <h3><i class="fas fa-clipboard-list"></i> En qué se gastó <small>{{ totalGastado() }} unidades en {{ gastosFiltrados().length }} registro(s)</small></h3>
+    <div class="bar-filtros bar-inner">
+      <div class="search-wrap"><i class="fas fa-search"></i>
+        <input class="search-in" type="text" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" placeholder="Buscar material, detalle o destino..." /></div>
+      <label class="f-fecha">Desde <input type="date" [ngModel]="desde()" (ngModelChange)="desde.set($event)" /></label>
+      <label class="f-fecha">Hasta <input type="date" [ngModel]="hasta()" (ngModelChange)="hasta.set($event)" /></label>
+    </div>
+    <div class="tbl-scroll">
+      <table class="usr-table">
+        <thead><tr><th>Fecha</th>@if (!esTecnico) { <th>Técnico</th> }<th>Material</th><th>Cantidad</th><th>En qué se usó</th><th>Cliente / entrega para</th></tr></thead>
+        <tbody>
+          @for (g of gastosFiltrados(); track $index) {
+            <tr>
+              <td>{{ g.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              @if (!esTecnico) { <td>{{ g.tecnico }}</td> }
+              <td>{{ g.material }}</td>
+              <td><b class="num-gasto">{{ g.cantidad }}</b></td>
+              <td>{{ g.detalle || '—' }}</td>
+              <td>{{ g.destino || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="esTecnico ? 5 : 6" class="vacio">{{ cargando() ? 'Cargando...' : 'No hay gastos registrados con esos filtros.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel-card">
+    <h3><i class="fas fa-toolbox"></i> Material que sigue en su poder</h3>
+    <div class="tbl-scroll">
+      <table class="usr-table">
+        <thead><tr><th>Entrega</th>@if (!esTecnico) { <th>Técnico</th> }<th>Material</th><th>Entregado</th><th>Gastado</th><th>Devuelto</th><th>En su poder</th><th>Recepción</th></tr></thead>
+        <tbody>
+          @for (a of enPoderDetalle(); track a.id) {
+            <tr>
+              <td>{{ a.fecha | date:'dd/MM/yyyy' }}</td>
+              @if (!esTecnico) { <td>{{ a.tecnicoNombre }}</td> }
+              <td>{{ a.producto?.articulo }}</td>
+              <td>{{ a.cantidad }}</td><td>{{ a.cantidadUsada }}</td><td>{{ a.cantidadDevuelta }}</td>
+              <td><span class="pill">{{ a.pendiente }}</span></td>
+              <td>{{ a.fechaConfirmacion ? 'Confirmada' : 'Sin confirmar' }}</td>
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="esTecnico ? 7 : 8" class="vacio">{{ cargando() ? 'Cargando...' : 'No tiene material pendiente.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

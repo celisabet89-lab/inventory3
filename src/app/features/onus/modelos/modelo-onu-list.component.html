@@ -1,0 +1,69 @@
+<div class="onu-page">
+  <div class="page-header">
+    <div class="header-left">
+      <span class="header-icon"><i class="fas fa-microchip"></i></span>
+      <div>
+        <h2>Modelos de ONU</h2>
+        <span class="header-sub">Cada modelo pertenece a una marca y se elige al registrar una ONU</span>
+      </div>
+    </div>
+    <div class="buscar" style="display:flex;gap:10px;flex-wrap:wrap">
+      <select aria-label="Filtrar por marca" [ngModel]="filtroMarca()" (ngModelChange)="filtroMarca.set($event)" name="filtro-marca">
+        <option value="">Todas las marcas</option>
+        @for (m of marcas(); track m.id) { <option [ngValue]="m.id">{{ m.nombre }}</option> }
+      </select>
+      <input type="text" aria-label="Buscar modelo" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="buscar" placeholder="Buscar modelo..." />
+    </div>
+    <button type="button" class="btn-nuevo" (click)="nuevo()"><i class="fas fa-plus"></i> Nuevo modelo</button>
+  </div>
+
+  @if (formAbierto()) {
+    <div class="form-card">
+      <h3><i class="fas" [class.fa-plus-circle]="!editandoId" [class.fa-edit]="editandoId"></i>
+        {{ editandoId ? 'Editar modelo' : 'Nuevo modelo' }}</h3>
+      <div class="fila-2">
+        <div class="campo">
+          <label for="mo-marca">Marca <span class="req">*</span></label>
+          <select id="mo-marca" [(ngModel)]="form.marcaId" name="mo-marca">
+            <option value="">Seleccionar marca...</option>
+            @for (m of marcas(); track m.id) { <option [ngValue]="m.id">{{ m.nombre }}</option> }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="mo-nombre">Nombre del modelo <span class="req">*</span></label>
+          <input id="mo-nombre" type="text" [(ngModel)]="form.nombre" name="mo-nombre" placeholder="Ej: F670L" (keyup.enter)="guardar()" />
+        </div>
+      </div>
+      <div class="form-btns">
+        <button type="button" class="btn-cerrar" (click)="cancelar()"><i class="fas fa-times"></i> Cancelar</button>
+        <button type="button" class="btn-registrar" (click)="guardar()" [disabled]="guardando() || !form.nombre.trim() || !form.marcaId">
+          <i class="fas fa-save"></i> {{ guardando() ? 'Guardando...' : (editandoId ? 'Actualizar' : 'Guardar') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="vacio-grande"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
+  } @else {
+    <div class="cards-grid">
+      <div class="cat-card-new" (click)="nuevo()" role="button" tabindex="0" (keyup.enter)="nuevo()">
+        <i class="fas fa-plus-circle"></i>
+        <span>Nuevo modelo</span>
+      </div>
+      @for (m of filtrados(); track m.id) {
+        <div class="cat-card">
+          <div class="cat-icon"><i class="fas fa-microchip"></i></div>
+          <div class="cat-body">
+            <h4 class="cat-nombre">{{ m.nombre }}</h4>
+            <span class="cat-id">{{ m.marca?.nombre || 'Sin marca' }}</span>
+          </div>
+          <div class="cat-actions">
+            <button type="button" class="accion editar" (click)="editar(m)" title="Editar" aria-label="Editar modelo"><i class="fas fa-pen-to-square"></i></button>
+            <button type="button" class="accion eliminar" (click)="eliminar(m)" title="Eliminar" aria-label="Eliminar modelo"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

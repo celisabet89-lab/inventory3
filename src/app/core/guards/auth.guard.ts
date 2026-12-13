@@ -28,7 +28,6 @@ export const adminGuard = () => {
   return router.createUrlTree(['/dashboard']);
 };
 
-/** Bloquea las rutas que el cargo del usuario no puede ver. */
 export const permisoGuard: CanActivateChildFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);

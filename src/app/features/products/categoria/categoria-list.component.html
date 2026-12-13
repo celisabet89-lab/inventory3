@@ -7,6 +7,7 @@
         <span class="header-sub">Clasifica tus productos por categoría</span>
       </div>
     </div>
+    <button type="button" class="btn-nuevo" (click)="openNew()"><i class="fa-solid fa-plus"></i> Nueva categoría</button>
   </div>
 
   @if (showForm) {
@@ -22,11 +23,6 @@
           <input id="cat-nombre" type="text" name="cat-nombre" [(ngModel)]="nombre"
                  [class.campo-error]="errorMsg" placeholder="Ej: Router, Cable, ONU..."
                  (keyup.enter)="guardar()" />
-        </div>
-        <div class="campo">
-          <label for="cat-desc">Descripción</label>
-          <input id="cat-desc" type="text" name="cat-desc" [(ngModel)]="descripcion"
-                 placeholder="Descripción opcional..." (keyup.enter)="guardar()" />
         </div>
       </div>
 
@@ -73,13 +69,12 @@
           <div class="cat-icon"><i class="fa-solid {{ c.icono || 'fa-box' }}"></i></div>
           <div class="cat-body">
             <h4 class="cat-nombre">{{ c.nombre }}</h4>
-            @if (c.descripcion) { <span class="cat-desc">{{ c.descripcion }}</span> }
           </div>
           <div class="cat-actions">
-            <button type="button" class="btn-ic edit" (click)="openEdit(c)" title="Editar" aria-label="Editar">
+            <button type="button" class="accion editar" (click)="openEdit(c)" title="Editar" aria-label="Editar">
               <i class="fa-solid fa-pen-to-square"></i>
             </button>
-            <button type="button" class="btn-ic del" (click)="eliminar(c)" title="Eliminar" aria-label="Eliminar">
+            <button type="button" class="accion eliminar" (click)="eliminar(c)" title="Eliminar" aria-label="Eliminar">
               <i class="fa-solid fa-trash"></i>
             </button>
           </div>

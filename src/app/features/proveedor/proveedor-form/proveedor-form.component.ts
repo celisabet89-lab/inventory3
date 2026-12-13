@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ProveedorService } from '../service/proveedor.service';
 import Swal from 'sweetalert2';
+import { LugarVentaService } from '../../clients/services/lugar-venta.service';
 
 @Component({
   selector: 'app-proveedor-form',
@@ -20,11 +21,12 @@ export class ProveedorFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private proveedorService = inject(ProveedorService);
 
+  private lugarSvc = inject(LugarVentaService);
+  lugares = signal<any[]>([]);
   proveedorForm!: FormGroup;
   isEditMode = signal(false);
   loading = signal(false);
 
-  // Lista de países
   paises = [
     'Bolivia',
     'Argentina',
@@ -52,6 +54,7 @@ export class ProveedorFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.initForm();
+    this.lugarSvc.getAll().subscribe({ next: d => this.lugares.set(d), error: () => this.lugares.set([]) });
     if (this.proveedorId) {
       this.isEditMode.set(true);
       this.loadProveedor(this.proveedorId);
@@ -64,9 +67,10 @@ export class ProveedorFormComponent implements OnInit {
       pais: ['Bolivia', Validators.required],
       contacto: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
+      telefono: ['', [Validators.required, Validators.pattern(/^[0-9+\s\-]{7,20}$/)]],
       ciNit: ['', Validators.pattern(/^[0-9A-Za-z.\-\s]{5,20}$/)],
       direccion: ['', [Validators.required, Validators.minLength(5)]],
-      estado: ['ACTIVO', Validators.required],
+      idLugarVenta: [null],
       observaciones: ['']
     });
   }
@@ -76,14 +80,19 @@ export class ProveedorFormComponent implements OnInit {
 
     this.proveedorService.getById(id).subscribe({
       next: (p: any) => {
+        if (!p.telefono) {
+          this.proveedorForm.get('telefono')?.setValidators([Validators.pattern(/^[0-9+\s\-]{7,20}$/)]);
+          this.proveedorForm.get('telefono')?.updateValueAndValidity({ emitEvent: false });
+        }
         this.proveedorForm.patchValue({
           empresa: p.empresa,
           pais: p.pais || 'Bolivia',
           contacto: p.contacto,
           email: p.email,
+          telefono: p.telefono ?? '',
           ciNit: p.ciNit ?? '',
           direccion: p.direccion,
-          estado: p.estado ?? 'ACTIVO',
+          idLugarVenta: p.lugarVenta?.idLugarVenta ?? null,
           observaciones: p.observaciones ?? ''
         });
         this.loading.set(false);
@@ -105,9 +114,7 @@ export class ProveedorFormComponent implements OnInit {
       Object.keys(this.proveedorForm.controls).forEach(k =>
         this.proveedorForm.get(k)?.markAsTouched()
       );
-
-      // Mostrar mensaje de error específico
-      const nombres: Record<string, string> = { empresa: 'Empresa', contacto: 'Contacto', email: 'Email', direccion: 'Dirección' };
+      const nombres: Record<string, string> = { empresa: 'Empresa', contacto: 'Contacto', email: 'Email', telefono: 'Celular', direccion: 'Dirección' };
       const errors = Object.keys(nombres).filter(k => this.proveedorForm.get(k)?.errors).map(k => nombres[k]);
 
       Swal.fire({
@@ -127,9 +134,10 @@ export class ProveedorFormComponent implements OnInit {
       pais: v.pais,
       contacto: String(v.contacto).trim(),
       email: String(v.email).trim().toLowerCase(),
+      telefono: String(v.telefono ?? '').trim() || null,
       ciNit: String(v.ciNit ?? '').trim() || null,
       direccion: String(v.direccion).trim(),
-      estado: v.estado,
+      idLugarVenta: v.idLugarVenta ?? null,
       observaciones: v.observaciones || null
     };
 
@@ -150,7 +158,9 @@ export class ProveedorFormComponent implements OnInit {
       },
       error: (err) => {
         let errorMsg = 'No se pudo guardar el proveedor';
-        if (err.error?.message) {
+        if (typeof err.error === 'string' && err.error) {
+          errorMsg = err.error;
+        } else if (err.error?.message) {
           errorMsg = err.error.message;
         } else if (err.message) {
           errorMsg = err.message;
@@ -169,7 +179,6 @@ export class ProveedorFormComponent implements OnInit {
     this.cancelled.emit();
   }
 
-  /** Iniciales de la empresa para el avatar del encabezado. */
   iniciales(): string {
     const e = String(this.proveedorForm?.get('empresa')?.value ?? '').trim();
     return e ? e.split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase() : '?';

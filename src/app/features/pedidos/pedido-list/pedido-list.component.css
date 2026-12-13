@@ -1,0 +1,6 @@
+.ped-prod { max-width: 360px; font-size: 13px; }
+.est { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.e-PENDIENTE { background: #fee2e2; color: #b91c1c; }
+.e-POR_ENTREGAR { background: #ffedd5; color: #c2410c; }
+.e-ENTREGADO { background: #dcfce7; color: #15803d; }
+.e-CANCELADO { background: #e2e8f0; color: #475569; }

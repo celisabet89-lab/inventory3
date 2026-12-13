@@ -1,7 +1,4 @@
-/* Reportes: una sola tarjeta, tamaño medio y presentable */
 .rep-page { max-width: 1020px; margin: 0 auto; padding: 18px 20px 28px; }
-
-/* Encabezado tipo banner */
 .rep-head {
   display: flex; align-items: center; gap: 16px; margin-bottom: 18px; padding: 18px 22px; border-radius: 16px;
   background: linear-gradient(135deg, #1b6f6f 0%, #2a8f8f 100%); color: #fff; box-shadow: 0 6px 18px rgba(27, 111, 111, .25);
@@ -14,8 +11,6 @@
 .rep-bloque { display: grid; gap: 12px; }
 .rep-etq { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; color: #0f4f4f; display: flex; align-items: center; gap: 10px; }
 .rep-etq::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
-
-/* Selector de reporte: botones con icono */
 .rep-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .rep-tipo {
   display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; text-align: left;
@@ -27,7 +22,6 @@
 .rep-tipo.activo { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(27, 111, 111, .3); }
 .rep-tipo.activo i { color: #fff; }
 
-/* Filtros */
 .rep-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
 .rep-campo { display: grid; gap: 5px; min-width: 150px; }
 .rep-campo > span { font-size: 13px; font-weight: 700; color: #374151; }
@@ -42,7 +36,6 @@
 .rep-limpiar { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid #e5e7eb; background: #fff; color: #6b7280; cursor: pointer; font-size: 15px; }
 .rep-limpiar:hover { color: var(--primary); border-color: var(--primary); }
 
-/* Barra de salida */
 .rep-salida {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding: 16px 18px; border-radius: 12px; background: #f1f8f8; border: 1px solid #d5e9e9;

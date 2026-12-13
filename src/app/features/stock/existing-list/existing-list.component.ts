@@ -1,3 +1,4 @@
+import { MaterialTecnicoService } from '../../products/services/material-tecnico.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +8,9 @@ import { ExistingService } from '../services/existing.service';
 import { ProductService } from '../../products/services/product.service';
 import { MovementsService } from '../services/movements.service';
 import Swal from 'sweetalert2';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
+import { PedidoModalComponent, ProductoPedible } from '../../pedidos/pedido-modal/pedido-modal.component';
 
 interface CategoryData {
   idCategoria?: number;
@@ -44,7 +48,7 @@ interface MovementData {
 @Component({
   selector: 'app-existing-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PageSizeComponent, PagerComponent, PaginarPipe, PedidoModalComponent],
   templateUrl: './existing-list.component.html',
   styleUrls: ['./existing-list.component.css']
 })
@@ -52,6 +56,7 @@ export class ExistingListComponent implements OnInit {
   private existingService = inject(ExistingService);
   private productService = inject(ProductService);
   private movementsService = inject(MovementsService);
+  private matSvc = inject(MaterialTecnicoService);
 
   existing = signal<StockItem[]>([]);
   allExisting = signal<StockItem[]>([]);
@@ -68,10 +73,8 @@ export class ExistingListComponent implements OnInit {
   criticalItems = signal(0);
   totalValue = signal(0);
 
-  currentPage = 1;
-  itemsPerPage = 10;
-  totalPages = signal(1);
-  Math = Math;
+  pagina = signal(1);
+  tamano = signal(10);
 
   showEditModal = signal(false);
   editingItem: StockItem | null = null;
@@ -196,15 +199,17 @@ export class ExistingListComponent implements OnInit {
     if (this.categoryFilter !== 'Todas') {
       filtered = filtered.filter(item => this.getCategoryName(item) === this.categoryFilter);
     }
+    const rango = { critical: 0, low: 1, normal: 2 } as const;
+    filtered.sort((a, b) =>
+      rango[this.getStockStatus(a)] - rango[this.getStockStatus(b)]
+      || (Number(a.stockACtual) - Number(b.stockACtual))
+      || (a.product?.articulo ?? '').localeCompare(b.product?.articulo ?? '', 'es'));
 
     this.existing.set(filtered);
-    this.totalPages.set(Math.max(1, Math.ceil(filtered.length / this.itemsPerPage)));
-    this.currentPage = Math.min(this.currentPage, this.totalPages());
-    if (this.currentPage < 1) this.currentPage = 1;
   }
 
   onSearchChange(): void {
-    this.currentPage = 1;
+    this.pagina.set(1);
     this.applyFilter();
   }
 
@@ -264,13 +269,39 @@ export class ExistingListComponent implements OnInit {
       .map(([name, values]) => ({ name, ...values }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
+  private consumo30 = new Map<number, number>();
+  private consumoCargado = false;
+  readonly DIAS_COBERTURA = 15;
+  sugeridoMinimo = signal<{ consumo: number; sugerido: number } | null>(null);
 
-  getPaginatedItems(): StockItem[] {
-    const start = (this.currentPage - 1) * this.itemsPerPage;
-    return this.existing().slice(start, start + this.itemsPerPage);
+  private cargarConsumo(fin: () => void): void {
+    if (this.consumoCargado) return fin();
+    const d = new Date(); d.setDate(d.getDate() - 30);
+    const desde = d.toISOString().slice(0, 10);
+    this.matSvc.usos({ desde }).subscribe({
+      next: l => {
+        this.consumo30.clear();
+        for (const u of l ?? []) {
+          const id = u.producto?.idProducto;
+          if (id != null) this.consumo30.set(id, (this.consumo30.get(id) ?? 0) + Number(u.cantidad ?? 0));
+        }
+        this.consumoCargado = true; fin();
+      },
+      error: () => fin()
+    });
+  }
+
+  usarSugerido(): void {
+    const s = this.sugeridoMinimo();
+    if (s) this.newStockMinimo = s.sugerido;
   }
 
   openEdit(item: StockItem): void {
+    this.sugeridoMinimo.set(null);
+    this.cargarConsumo(() => {
+      const total = this.consumo30.get(item.product?.idProducto as number) ?? 0;
+      this.sugeridoMinimo.set({ consumo: total, sugerido: total > 0 ? Math.max(1, Math.ceil(total / 30 * this.DIAS_COBERTURA)) : 0 });
+    });
     this.editingItem = item;
     this.newStockMinimo = Number(item.stockMinimo ?? 5);
     this.showEditModal.set(true);
@@ -309,6 +340,25 @@ export class ExistingListComponent implements OnInit {
         Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: error?.error?.message || 'Intenta nuevamente.' });
       }
     });
+  }
+
+  showPedido = signal(false);
+  pedidoProductoId: number | null = null;
+
+  pedidoProductosLista(): ProductoPedible[] {
+    const rango = { critical: 0, low: 1, normal: 2 } as const;
+    return [...this.allExisting()]
+      .filter(i => i.product?.idProducto != null)
+      .sort((a, b) => rango[this.getStockStatus(a)] - rango[this.getStockStatus(b)]
+        || (a.product?.articulo ?? '').localeCompare(b.product?.articulo ?? '', 'es'))
+      .map(i => ({ idProducto: i.product.idProducto!, articulo: i.product.articulo ?? 'Producto',
+        stockActual: Number(i.stockACtual ?? 0), stockMinimo: Number(i.stockMinimo ?? 0) }));
+  }
+
+  abrirPedido(item?: StockItem): void {
+    const inicial = item ?? this.allExisting().find(i => this.getStockStatus(i) !== 'normal') ?? null;
+    this.pedidoProductoId = inicial?.product?.idProducto ?? null;
+    this.showPedido.set(true);
   }
 
   openAdjustment(item?: StockItem): void {
@@ -555,31 +605,5 @@ export class ExistingListComponent implements OnInit {
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
-
-  goToPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages()) this.currentPage = page;
-  }
-
-  previousPage(): void {
-    if (this.currentPage > 1) this.currentPage--;
-  }
-
-  nextPage(): void {
-    if (this.currentPage < this.totalPages()) this.currentPage++;
-  }
-
-  getPageNumbers(): number[] {
-    const total = this.totalPages();
-    const start = Math.max(1, this.currentPage - 2);
-    const end = Math.min(total, start + 4);
-    const pages: number[] = [];
-    for (let page = start; page <= end; page++) pages.push(page);
-    return pages;
-  }
-
-  onItemsPerPageChange(): void {
-    this.currentPage = 1;
-    this.applyFilter();
   }
 }

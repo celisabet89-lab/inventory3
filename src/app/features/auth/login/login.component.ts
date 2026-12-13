@@ -25,9 +25,7 @@ export class LoginComponent {
     password: ['', Validators.required]
   });
 
-  /** «Recordarme» guarda solo el correo, nunca la contraseña. */
   recordar = signal(!!this.emailRecordado());
-
   loading      = signal(false);
   error        = signal('');
   showPassword = signal(false);
@@ -40,7 +38,7 @@ export class LoginComponent {
     try {
       if (this.recordar()) localStorage.setItem(CLAVE_EMAIL, email);
       else localStorage.removeItem(CLAVE_EMAIL);
-    } catch { /* almacenamiento no disponible */ }
+    } catch {  }
   }
 
   toggleRecordar(): void { this.recordar.update(v => !v); }

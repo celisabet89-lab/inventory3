@@ -1,16 +1,10 @@
-/* ============================================
-   ONU LIST — estilo tarjetas coloridas
-   ============================================ */
 * { box-sizing: border-box; }
-
 .onus-container {
   padding: 20px;
   background: #f3f4f6;
   min-height: calc(100vh - 64px);
   font-family: inherit;
 }
-
-/* TÍTULO */
 .page-title-bar {
   font-size: 20px; font-weight: 700; color: #111827; margin-bottom: 20px; padding: 16px 22px;
   background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06);
@@ -18,8 +12,6 @@
 }
 .page-title-bar::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(180deg,#1b6f6f,#0f4f4f); }
 .page-title-bar i { width: 44px; height: 44px; border-radius: 13px; background: #e6f4f4; color: #1b6f6f; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; margin-left: 6px; }
-
-/* TARJETAS ESTADÍSTICAS */
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
 .stat-card {
   background: #fff; border-radius: 16px; display: flex; align-items: center; gap: 14px; padding: 14px 16px;
@@ -41,8 +33,6 @@
 .stat-body { flex: 1; min-width: 0; }
 .stat-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .4px; margin: 0 0 4px 0; }
 .stat-value { font-size: 26px; font-weight: 800; margin: 0; color: var(--sc); line-height: 1; }
-
-/* BARRA DE ACCIONES */
 .actions-bar {
   background: white;
   padding: 14px 18px;
@@ -70,30 +60,20 @@
 
 .filter-select { padding: 10px 14px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; cursor: pointer; background: white; outline: none; }
 .filter-select:focus { border-color: #1b6f6f; }
-
-.items-select-bar { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; cursor: pointer; background: white; }
-
-/* TABLA */
-
 .loading-row, .empty-row { text-align: center; padding: 50px !important; color: #9ca3af; font-size: 15px; }
-
-/* Celdas */
 .marca-name { font-weight: 600; color: #1e293b; }
 .modelo-name { font-size: 12px; color: #64748b; }
 code { background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-family: monospace; color: #334155; }
 .serial-badge { background: #f1f5f9; color: #334155; padding: 3px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; font-family: monospace; }
 .contrato-badge { background: #e0e7ff; color: #3730a3; padding: 3px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; }
 .text-muted { color: #9ca3af; font-size: 12px; }
-
-/* Badges estado */
 .badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
 .badge-success  { background: #dcfce7; color: #16a34a; }
 .badge-info     { background: #dbeafe; color: #1d4ed8; }
 .badge-warning  { background: #fef9c3; color: #ca8a04; }
 .badge-secondary{ background: #f1f5f9; color: #475569; }
-
-/* Botones acción */
-.actions-cell { display: flex; gap: 5px; }
+.acc-td { vertical-align: middle; min-width: 230px; }
+.estado-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .btn-action { width: 32px; height: 32px; border: none; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s; }
 .btn-action.view   { background: #dcfce7; color: #16a34a; }
 .btn-action.view:hover { background: #16a34a; color: white; }
@@ -105,30 +85,12 @@ code { background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-size: 12p
 .btn-action.install:hover { background: #0f766e; color: white; }
 .btn-action.delete { background: #fee2e2; color: #dc2626; }
 .btn-action.delete:hover { background: #dc2626; color: white; }
-
-/* PAGINACIÓN */
-.pagination-bar {
-  background: white; padding: 12px 18px; border-radius: 16px; border: 1px solid #e5e7eb;
-  box-shadow: 0 1px 3px rgba(16,24,40,.06); margin-top: 14px;
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
-}
-.pagination-info { font-size: 13px; color: #64748b; }
-.pagination-controls { display: flex; gap: 5px; align-items: center; }
-.page-btn { min-width: 34px; height: 34px; border: 1.5px solid #e5e7eb; background: white; border-radius: 9px; cursor: pointer; font-size: 13px; color: #374151; transition: all 0.2s; }
-.page-btn:hover:not(:disabled) { border-color: #1b6f6f; color: #1b6f6f; }
-.page-btn.active { background: #1b6f6f; color: white; border-color: #1b6f6f; }
-.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-/* MODAL */
 .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeIn 0.2s; }
 .modal-container { border-radius: 18px; width: 92%; max-width: 660px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.25); animation: slideUp 0.25s; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-
 @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .stats-grid { grid-template-columns: 1fr 1fr; } .actions-bar { flex-wrap: wrap; } }
-
-/* Badges tipo portador */
 .tipo-badge { padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; }
 .tipo-cliente  { background:#dbeafe; color:#1d4ed8; }
 .tipo-usuario  { background:#f3e8ff; color:#7c3aed; }
@@ -137,6 +99,12 @@ code { background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-size: 12p
 .tipo-administrador { background:#ffe4e6; color:#be123c; }
 .tipo-encargado { background:#cffafe; color:#0e7490; }
 .tipo-empresa { background:#ffedd5; color:#c2410c; }
-
-/* Marca de la ONU en la tabla */
 .table-container { margin-bottom: 0; }
+.tbl-scroll { width:100%; overflow-x:auto; }
+.almacen-chips { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; margin:0 0 22px; }
+.alm-chip { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 14px; border:1px solid #cbd5e1; border-radius:14px; background:#fff; color:#334155; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }
+.alm-chip span { background:#e2e8f0; color:#334155; border-radius:999px; padding:1px 8px; font-size:12px; }
+.alm-chip:hover { border-color:#1b6f6f; color:#1b6f6f; }
+.alm-chip.activo { background:#1b6f6f; border-color:#1b6f6f; color:#fff; }
+.alm-chip.activo span { background:rgba(255,255,255,.22); color:#fff; }
+@media (max-width: 900px) { .almacen-chips { grid-template-columns:repeat(2, minmax(0, 1fr)); } }

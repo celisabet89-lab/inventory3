@@ -1,0 +1,72 @@
+<div class="users-page">
+  <header class="page-header">
+    <div class="header-left">
+      <i class="fas fa-truck-ramp-box header-icon"></i>
+      <div>
+        <h2>Pedidos a proveedores</h2>
+        <span class="header-sub">Recepción de materiales del proveedor al almacén principal (no es la entrega a técnicos).</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="stats-grid" aria-label="Resumen de pedidos">
+    <div class="stat-card s-total"><i class="fas fa-list stat-icon"></i><div><p class="stat-val">{{ stats().total }}</p><p class="stat-lbl">Total</p></div></div>
+    <div class="stat-card s-admin"><i class="fas fa-hourglass-half stat-icon"></i><div><p class="stat-val">{{ stats().pendientes }}</p><p class="stat-lbl">Pendientes</p></div></div>
+    <div class="stat-card s-tec"><i class="fas fa-truck-fast stat-icon"></i><div><p class="stat-val">{{ stats().porEntregar }}</p><p class="stat-lbl">Por entregar</p></div></div>
+    <div class="stat-card s-total"><i class="fas fa-check-circle stat-icon"></i><div><p class="stat-val">{{ stats().entregados }}</p><p class="stat-lbl">Entregados</p></div></div>
+  </section>
+
+  <div class="bar-filtros">
+    <app-page-size [(size)]="tamano" [(page)]="pagina"></app-page-size>
+    <div class="search-wrap">
+      <i class="fas fa-search"></i>
+      <input class="search-in" [ngModel]="busqueda()" (ngModelChange)="cambiarBusqueda($event)" placeholder="Buscar proveedor, producto o responsable..." />
+    </div>
+    <select class="f-sel" [ngModel]="filtroEstado()" (ngModelChange)="cambiarFiltro($event)" aria-label="Estado">
+      <option value="TODOS">Todos los estados</option>
+      <option value="PENDIENTE">Pendiente</option>
+      <option value="POR_ENTREGAR">Por entregar</option>
+      <option value="ENTREGADO">Entregado</option>
+      <option value="CANCELADO">Cancelado</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    @if (loading()) {
+      <div class="empty-st"><i class="fas fa-spinner fa-spin"></i> Cargando pedidos...</div>
+    } @else if (filtrados().length === 0) {
+      <div class="empty-st"><i class="fas fa-truck-ramp-box"></i><p>No hay pedidos</p></div>
+    } @else {
+      <table class="usr-table">
+        <thead><tr><th>N°</th><th>Fecha</th><th>Proveedor</th><th>Productos pedidos</th><th>Estado</th><th>Recepción</th><th>Opciones</th></tr></thead>
+        <tbody>
+          @for (p of filtrados() | paginar:pagina():tamano(); track p.id) {
+            <tr>
+              <td class="tc gray">#{{ p.id }}</td>
+              <td>{{ p.fecha | date:'dd/MM/yyyy HH:mm' }}<br><small class="gray">{{ p.creadoPor }}</small></td>
+              <td>{{ p.proveedor.empresa }}</td>
+              <td class="ped-prod">{{ resumen(p) }}</td>
+              <td><span class="est" [ngClass]="'e-' + p.estado">{{ texto[p.estado || 'PENDIENTE'] }}</span></td>
+              <td>
+                @if (p.estado === 'ENTREGADO') {
+                  {{ p.fechaRecepcion | date:'dd/MM/yyyy HH:mm' }}<br><small class="gray">Recibió: {{ p.recibidoPor }}</small>
+                } @else { — }
+              </td>
+              <td class="acc-cell">
+                <button type="button" class="accion extra" title="Avisar por WhatsApp" (click)="whatsapp(p)"><i class="fab fa-whatsapp"></i></button>
+                @if (p.estado === 'PENDIENTE') {
+                  <button type="button" class="accion extra" title="Marcar por entregar" (click)="marcarPorEntregar(p)"><i class="fas fa-truck-fast"></i></button>
+                }
+                @if (p.estado === 'PENDIENTE' || p.estado === 'POR_ENTREGAR') {
+                  <button type="button" class="accion estado" title="Confirmar recepción" (click)="recibir(p)"><i class="fas fa-box-open"></i></button>
+                  <button type="button" class="accion anular" title="Cancelar pedido" (click)="cancelar(p)"><i class="fas fa-ban"></i></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pager [total]="filtrados().length" [(page)]="pagina" [size]="tamano()"></app-pager>
+    }
+  </div>
+</div>

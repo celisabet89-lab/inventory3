@@ -1,4 +1,3 @@
-
 export interface Cobro {
   idCobro?: number;
   codigoVenta: string;

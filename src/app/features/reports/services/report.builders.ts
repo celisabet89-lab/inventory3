@@ -4,7 +4,7 @@ import { Cobro } from '../../cobro/service/cobro.service';
 import { Pago } from '../../pago/service/pago.service';
 
 export type TipoReporte =
-  | 'COBRANZAS' | 'VENTAS' | 'INGRESOS' | 'COBROS' | 'PAGOS' | 'CANASTILLOS'
+  | 'COBRANZAS' | 'VENTAS' | 'INGRESOS' | 'COBROS' | 'PAGOS'
   | 'USUARIOS' | 'CLIENTES' | 'PRODUCTOS' | 'PROVEEDORES' | 'ONUS'
   | 'MATERIALES' | 'CLIENTES_ONU' | 'ONUS_MANTENIMIENTO' | 'STOCK' | 'ALERTAS';
 
@@ -24,32 +24,22 @@ export interface DatosReporte {
 }
 
 export interface FiltrosReporte {
-  /** Mes inicial, formato YYYY-MM. */
   desde: string;
-  /** Mes final, formato YYYY-MM. */
   hasta: string;
-  /** Cliente o proveedor; '' = todos. */
   contraparte: string;
-  /** '' = todas. */
   formaPago: string;
-  /** Solo canastillos: texto a buscar en categoría o nombre del producto. */
   palabra: string;
 }
-
 export interface InfoReporte {
   tipo: TipoReporte;
   titulo: string;
-  /** Etiqueta del filtro principal (Cliente, Proveedor, Rol, Estado, Categoría...). */
   etiquetaContraparte: string;
-  /** Título del bloque de filtros ("Datos Cliente"...). */
   tituloDatos?: string;
-  /** Listados completos (usuarios, clientes...): sin período ni forma de pago. */
   esListado?: boolean;
-  /** Texto de la caja de búsqueda. */
   etiquetaPalabra?: string;
-  /** Cobranzas: se listan TODAS las deudas hasta el mes final, sin mes inicial. */
   soloHasta?: boolean;
   usaPalabra?: boolean;
+  conFecha?: boolean;
 }
 
 export const REPORTES: InfoReporte[] = [
@@ -58,48 +48,57 @@ export const REPORTES: InfoReporte[] = [
   { tipo: 'INGRESOS', titulo: 'Reporte de Ingresos', etiquetaContraparte: 'Cliente' },
   { tipo: 'COBROS', titulo: 'Reporte de Cobros', etiquetaContraparte: 'Cliente' },
   { tipo: 'PAGOS', titulo: 'Reporte de Pagos', etiquetaContraparte: 'Proveedor' },
-  { tipo: 'CANASTILLOS', titulo: 'Reporte de Canastillos', etiquetaContraparte: 'Cliente', usaPalabra: true, etiquetaPalabra: 'Producto o categoría contiene:' },
   { tipo: 'USUARIOS', titulo: 'Reporte de Usuarios', etiquetaContraparte: 'Rol', tituloDatos: 'Datos Usuario', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (nombre, correo, CI):' },
-  { tipo: 'CLIENTES', titulo: 'Reporte de Clientes', etiquetaContraparte: 'Estado', tituloDatos: 'Datos Cliente', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (nombre, CI, zona):' },
-  { tipo: 'PRODUCTOS', titulo: 'Reporte de Productos', etiquetaContraparte: 'Categoría', tituloDatos: 'Datos Producto', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar producto:' },
-  { tipo: 'PROVEEDORES', titulo: 'Reporte de Proveedores', etiquetaContraparte: 'Estado', tituloDatos: 'Datos Proveedor', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (empresa, contacto, NIT):' },
-  { tipo: 'ONUS', titulo: 'Reporte de ONUs', etiquetaContraparte: 'Estado', tituloDatos: 'Datos ONU', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (serial, MAC, cliente):' },
-  { tipo: 'ONUS_MANTENIMIENTO', titulo: 'Reporte de ONUs en Mantenimiento', etiquetaContraparte: 'Estado', tituloDatos: 'Datos ONU', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (serial, MAC, diagnóstico):' },
-  { tipo: 'CLIENTES_ONU', titulo: 'Reporte de Clientes ONU', etiquetaContraparte: 'Tipo de cliente', tituloDatos: 'Datos Cliente ONU', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (nombre, CI, contrato):' },
-  { tipo: 'MATERIALES', titulo: 'Reporte de Materiales de Técnicos', etiquetaContraparte: 'Técnico', tituloDatos: 'Datos Materiales', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (material, destino, estado):' },
-  { tipo: 'STOCK', titulo: 'Reporte de Stock', etiquetaContraparte: 'Estado de stock', tituloDatos: 'Datos Stock', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar producto o categoría:' },
-  { tipo: 'ALERTAS', titulo: 'Reporte de Alertas de Stock', etiquetaContraparte: 'Estado', tituloDatos: 'Datos Alerta', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar producto:' }
+  { tipo: 'CLIENTES', conFecha: true, titulo: 'Reporte de Clientes', etiquetaContraparte: 'Estado', tituloDatos: 'Datos Cliente', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (nombre, CI, zona):' },
+  { tipo: 'PRODUCTOS', conFecha: true, titulo: 'Reporte de Productos', etiquetaContraparte: 'Categoría', tituloDatos: 'Datos Producto', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar producto:' },
+  { tipo: 'PROVEEDORES', conFecha: true, titulo: 'Reporte de Proveedores', etiquetaContraparte: 'Estado', tituloDatos: 'Datos Proveedor', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (empresa, contacto, NIT):' },
+  { tipo: 'ONUS', conFecha: true, titulo: 'Reporte de ONUs', etiquetaContraparte: 'Estado', tituloDatos: 'Datos ONU', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (serial, MAC, cliente):' },
+  { tipo: 'ONUS_MANTENIMIENTO', conFecha: true, titulo: 'Reporte de ONUs en Mantenimiento', etiquetaContraparte: 'Estado', tituloDatos: 'Datos ONU', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (serial, MAC, diagnóstico):' },
+  { tipo: 'CLIENTES_ONU', conFecha: true, titulo: 'Reporte de Clientes ONU', etiquetaContraparte: 'Tipo de cliente', tituloDatos: 'Datos Cliente ONU', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (nombre, CI, contrato):' },
+  { tipo: 'MATERIALES', conFecha: true, titulo: 'Reporte de Materiales de Técnicos', etiquetaContraparte: 'Técnico', tituloDatos: 'Datos Materiales', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar (material, destino, estado):' },
+  { tipo: 'STOCK', conFecha: true, titulo: 'Reporte de Stock', etiquetaContraparte: 'Estado de stock', tituloDatos: 'Datos Stock', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar producto o categoría:' },
+  { tipo: 'ALERTAS', conFecha: true, titulo: 'Reporte de Alertas de Stock', etiquetaContraparte: 'Estado', tituloDatos: 'Datos Alerta', esListado: true, usaPalabra: true, etiquetaPalabra: 'Buscar producto:' }
 ];
 
 export function infoDe(tipo: TipoReporte): InfoReporte {
   return REPORTES.find(r => r.tipo === tipo) ?? REPORTES[0];
 }
+const dosDigitos = (n: number) => String(n).padStart(2, '0');
 
-/* ───────────── utilidades ───────────── */
-
-const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
-
-export function mesActual(): string {
-  const h = new Date();
-  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`;
+function isoLocal(d: Date): string {
+  return `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
 }
 
-function etiquetaMes(ym: string): string {
-  const [a, m] = ym.split('-');
-  return `${MESES[Number(m) - 1] ?? ym}/${a}`;
+export function hoyISO(): string {
+  return isoLocal(new Date());
+}
+
+export function primerDiaMesISO(): string {
+  const h = new Date();
+  return isoLocal(new Date(h.getFullYear(), h.getMonth(), 1));
 }
 
 export function etiquetaPeriodo(f: FiltrosReporte, soloHasta = false): string {
-  if (soloHasta) return `HASTA ${etiquetaMes(f.hasta)}`;
-  return f.desde === f.hasta ? etiquetaMes(f.desde) : `${etiquetaMes(f.desde)} - ${etiquetaMes(f.hasta)}`;
+  if (soloHasta) return `HASTA ${dia(f.hasta) || 'HOY'}`;
+  if (f.desde && f.hasta) return f.desde === f.hasta ? dia(f.desde) : `${dia(f.desde)} - ${dia(f.hasta)}`;
+  if (f.desde) return `DESDE ${dia(f.desde)}`;
+  if (f.hasta) return `HASTA ${dia(f.hasta)}`;
+  return 'TODO EL PERIODO';
 }
 
 function enPeriodo(fecha: string | undefined, f: FiltrosReporte, soloHasta = false): boolean {
   if (!fecha) return true;
-  const ym = String(fecha).slice(0, 7);
-  if (!/^\d{4}-\d{2}$/.test(ym)) return true;
-  if (ym > f.hasta) return false;
-  return soloHasta || ym >= f.desde;
+  const d = String(fecha).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+  if (f.hasta && d > f.hasta) return false;
+  return soloHasta || !f.desde || d >= f.desde;
+}
+
+function enRango(fecha: string | undefined | null, f: FiltrosReporte): boolean {
+  if (!f.desde && !f.hasta) return true;
+  const d = String(fecha ?? '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  return (!f.hasta || d <= f.hasta) && (!f.desde || d >= f.desde);
 }
 
 export function dia(fecha?: string): string {
@@ -120,17 +119,6 @@ const esSalida = (m: any) => String(m.tipo ?? m.tipoMovimiento ?? '').toUpperCas
 const esActivo = (m: any) => !m.estadoMovimiento || String(m.estadoMovimiento).toUpperCase() === 'ACTIVO';
 const contrapartesDe = (m: any) => m.responsable ?? m.clienteNombre ?? m.proveedorNombre ?? 'Sin registrar';
 
-function nombreCategoria(m: any): string {
-  const c = m.product?.categoria ?? m.producto?.categoria;
-  return typeof c === 'string' ? c : c?.nombre ?? '';
-}
-
-function subtotalLinea(m: any): number {
-  const guardado = Number(m.total ?? m.subtotal ?? m.liquido ?? 0);
-  if (guardado > 0) return guardado;
-  return Number(m.cantidad ?? 0) * Number(m.product?.precio ?? m.producto?.precio ?? 0);
-}
-
 const estadoTexto = (e: string) => (e === 'PAGADO' ? 'Pagado' : e === 'PARCIAL' ? 'Parcial' : 'Pendiente');
 
 export function ventasDe(d: DatosReporte): Documento[] {
@@ -140,8 +128,6 @@ export function ventasDe(d: DatosReporte): Documento[] {
 export function comprasDe(d: DatosReporte): Documento[] {
   return construirDocumentos(d.movs, 'ENTRADA', d.pagos.map(p => ({ codigo: p.codigoCompra, monto: p.monto, estado: p.estado })));
 }
-
-/** Nombres para el filtro Cliente / Proveedor. */
 export function opcionesContraparte(tipo: TipoReporte, d: DatosReporte): string[] {
   if (infoDe(tipo).esListado) {
     const valores = listado(tipo, d).map(r => String(r.filtro)).filter(Boolean);
@@ -159,16 +145,12 @@ export function opcionesFormaPago(d: DatosReporte): string[] {
   ].filter(Boolean);
   return Array.from(new Set(todas)).sort((a, b) => a.localeCompare(b, 'es'));
 }
-
-/* ───────────── constructor de cada reporte ───────────── */
-
 export function construirReporte(tipo: TipoReporte, d: DatosReporte, f: FiltrosReporte): TablaExportable {
   switch (tipo) {
     case 'VENTAS': return reporteVentas(d, f);
     case 'INGRESOS': return reporteIngresos(d, f);
     case 'COBROS': return reporteRegistros(d, f, 'COBROS');
     case 'PAGOS': return reporteRegistros(d, f, 'PAGOS');
-    case 'CANASTILLOS': return reporteCanastillos(d, f);
     case 'USUARIOS': case 'CLIENTES': case 'PRODUCTOS': case 'PROVEEDORES': case 'ONUS':
     case 'ONUS_MANTENIMIENTO': case 'CLIENTES_ONU': case 'MATERIALES': case 'STOCK': case 'ALERTAS':
       return reporteListado(tipo, d, f);
@@ -257,8 +239,6 @@ function reporteIngresos(d: DatosReporte, f: FiltrosReporte): TablaExportable {
       monto: Number(c.monto) || 0
     })
   );
-
-  // Ventas al contado: están pagadas pero no tienen registros de cobro.
   ventas
     .filter(v => v.pagado > 0 && !conCobros.has(v.codigo))
     .forEach(v =>
@@ -319,64 +299,10 @@ function reporteRegistros(d: DatosReporte, f: FiltrosReporte, modo: 'COBROS' | '
     totales: ['TOTAL VIGENTE', '', '', '', '', '', suma(activos.map(r => r.monto))]
   };
 }
-
-function reporteCanastillos(d: DatosReporte, f: FiltrosReporte): TablaExportable {
-  const palabra = (f.palabra || 'canast').trim().toLowerCase();
-  const estadoVenta = new Map(ventasDe(d).map(v => [v.codigo, v.estadoPago]));
-
-  const lineas = d.movs
-    .filter(m => esSalida(m) && esActivo(m) && m.codigo && enPeriodo(m.fecha, f))
-    .filter(m => {
-      const texto = `${nombreCategoria(m)} ${m.product?.articulo ?? m.producto?.articulo ?? ''}`.toLowerCase();
-      return texto.includes(palabra);
-    })
-    .filter(m => pasaFiltros(contrapartesDe(m), m.formaPago ?? '', f))
-    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
-
-  const compras = new Map<string, Set<string>>();
-  lineas.forEach(m => {
-    const c = contrapartesDe(m);
-    compras.set(c, (compras.get(c) ?? new Set()).add(String(m.codigo)));
-  });
-  const fieles = Array.from(compras.entries())
-    .sort((a, b) => b[1].size - a[1].size)
-    .slice(0, 5)
-    .map(([nombre, set]) => `${nombre} (${set.size})`)
-    .join(', ');
-
-  const subtotales = lineas.map(subtotalLinea);
-
-  return {
-    titulo: 'Reporte de Canastillos',
-    subtitulo: [etiquetaPeriodo(f)],
-    resumen: [
-      { etiqueta: 'Unidades', valor: String(lineas.reduce((s, m) => s + Number(m.cantidad ?? 0), 0)) },
-      { etiqueta: 'Clientes', valor: String(compras.size) },
-      { etiqueta: 'Más fieles (compras)', valor: fieles || '—' }
-    ],
-    columnas: ['Fecha', 'Cliente', 'Venta', 'Canastillo', 'Cant.', 'P. unit.', 'Subtotal', 'Estado'],
-    columnasNumericas: [4, 5, 6],
-    columnasEnteras: [4],
-    filas: lineas.map((m, i): Celda[] => {
-      const cant = Number(m.cantidad ?? 0);
-      return [
-        dia(m.fecha), contrapartesDe(m), String(m.codigo),
-        m.product?.articulo ?? m.producto?.articulo ?? 'Sin nombre',
-        cant, redondear(cant > 0 ? subtotales[i] / cant : subtotales[i]), redondear(subtotales[i]),
-        estadoTexto(estadoVenta.get(String(m.codigo).trim()) ?? 'PENDIENTE')
-      ];
-    }),
-    totales: ['TOTAL', '', '', '', lineas.reduce((s, m) => s + Number(m.cantidad ?? 0), 0), '', suma(subtotales), '']
-  };
-}
-
-/* ───────────── listados: usuarios, clientes, productos, proveedores, onus ───────────── */
-
 interface FilaListado {
-  /** Valor que usa el filtro principal (rol, estado, categoría). */
   filtro: string;
-  /** Texto donde busca la caja de búsqueda. */
   texto: string;
+  fecha?: string;
   celdas: Celda[];
 }
 
@@ -384,8 +310,9 @@ const txt = (v: unknown): string => (v === null || v === undefined ? '' : String
 const nombreCompleto = (a?: string, b?: string) => [a, b].filter(Boolean).join(' ').trim();
 
 function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
-  const fila = (filtro: unknown, celdas: Celda[]): FilaListado => ({
+  const fila = (filtro: unknown, celdas: Celda[], fecha?: string | null): FilaListado => ({
     filtro: txt(filtro),
+    fecha: fecha ? String(fecha) : undefined,
     texto: celdas
       .filter(c => !String(c ?? '').startsWith('__IMAGEN_PRODUCTO__:'))
       .map(txt)
@@ -396,7 +323,6 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
 
   switch (tipo) {
     case 'USUARIOS':
-      // Nunca se exporta la contraseña.
       return (d.usuarios ?? []).map(u =>
         fila(u.rol?.cargo, [
           nombreCompleto(u.profile?.name, u.profile?.lastName) || 'Sin perfil',
@@ -409,7 +335,7 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
         fila(c.estado ?? 'ACTIVO', [
           nombreCompleto(c.nombre, c.apellido), txt(c.ci), txt(c.telefono), txt(c.zona),
           txt(c.lugarVenta?.nombre), txt(c.direccion), txt(c.estado ?? 'ACTIVO'), dia(c.fechaRegistro)
-        ])
+        ], c.fechaRegistro)
       );
 
     case 'PRODUCTOS': {
@@ -425,8 +351,9 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
           txt(p.unidadMedida?.abreviatura ?? p.unidadMedida?.nombre),
           redondear(Number(p.precio) || 0),
           e ? Number(e.stockACtual) || 0 : '',
-          e ? Number(e.stockMinimo) || 0 : ''
-        ]);
+          e ? Number(e.stockMinimo) || 0 : '',
+          dia(p.fechaRegistro)
+        ], p.fechaRegistro);
       });
     }
 
@@ -435,15 +362,15 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
         fila(p.estado ?? 'ACTIVO', [
           txt(p.empresa), txt(p.contacto), txt(p.email), txt(p.ciNit), txt(p.pais),
           txt(p.direccion), txt(p.estado ?? 'ACTIVO'), dia(p.fechaRegistro)
-        ])
+        ], p.fechaRegistro)
       );
 
     case 'CLIENTES_ONU':
       return (d.clientesOnu ?? []).map(c =>
         fila(c.tipoCliente?.nombre ?? 'Sin tipo', [
           txt(c.numeroContrato), txt(c.nombre), txt(c.ci), txt(c.celular), txt(c.tipoCliente?.nombre ?? 'Sin tipo'),
-          txt(c.direccion), txt(c.ubicacion), dia(c.fechaNacimiento ?? undefined)
-        ])
+          txt(c.direccion), txt(c.ubicacion), dia(c.fechaNacimiento ?? undefined), dia(c.fechaRegistro)
+        ], c.fechaRegistro)
       );
 
     case 'MATERIALES':
@@ -453,7 +380,7 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
           Number(m.cantidad) || 0, Number(m.cantidadUsada) || 0, Number(m.cantidadDevuelta) || 0,
           Number(m.pendiente ?? ((m.cantidad || 0) - (m.cantidadUsada || 0) - (m.cantidadDevuelta || 0))) || 0,
           txt(m.estado), txt(m.asignadoPor)
-        ])
+        ], m.fecha)
       );
 
     case 'STOCK':
@@ -464,8 +391,9 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
         const categoria = typeof e.product?.categoria === 'string' ? e.product.categoria : e.product?.categoria?.nombre;
         return fila(estado, [
           txt(e.product?.articulo), txt(categoria || 'Sin categoría'), actual, minimo,
-          redondear(Number(e.product?.precio) || 0), redondear(actual * (Number(e.product?.precio) || 0)), estado
-        ]);
+          redondear(Number(e.product?.precio) || 0), redondear(actual * (Number(e.product?.precio) || 0)), estado,
+          dia(e.product?.fechaRegistro)
+        ], e.product?.fechaRegistro);
       });
 
     case 'ALERTAS':
@@ -473,7 +401,7 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
         fila(a.estado, [
           dia(a.fecha), txt(a.product?.articulo), Number(a.stockActual) || 0, Number(a.stockMinimo) || 0,
           txt(a.estado), txt(a.resultado ?? a.descripcion)
-        ])
+        ], a.fecha)
       );
 
     case 'ONUS_MANTENIMIENTO':
@@ -481,16 +409,26 @@ function listado(tipo: TipoReporte, d: DatosReporte): FilaListado[] {
         .filter(o => ['Mantenimiento', 'En Reparación', 'Recogido', 'Observado', 'Defectuoso'].includes(o.estado))
         .map(o => fila(o.estado, [
           txt(o.marca), txt(o.modelo), txt(o.serial), txt(o.mac), txt(o.almacen), txt(o.estado), txt(o.observaciones)
-        ]));
+        ], o.fechaRegistro));
 
-    default:
-      return (d.onus ?? []).map(o =>
-        fila(o.estado, [
-          txt(o.marca), txt(o.modelo), txt(o.serial), txt(o.mac), txt(o.contrato ?? o.client?.numeroContrato),
-          txt(o.client?.nombre) || 'Sin asignar',
-          [txt(o.tipoPortador), txt(o.portador)].filter(Boolean).join(': '), txt(o.almacen), txt(o.estado)
-        ])
-      );
+    default: {
+      const clientes = d.clientesOnu ?? [];
+      const porContrato = new Map(clientes.filter(c => c.numeroContrato != null).map(c => [String(c.numeroContrato), c]));
+      const porNombre = new Map(clientes.map(c => [txt(c.nombre).trim().toLowerCase(), c]));
+      return (d.onus ?? []).map(o => {
+        const esCliente = txt(o.tipoPortador).toLowerCase() === 'cliente';
+        const c = esCliente
+          ? porContrato.get(txt(o.contrato)) ?? porNombre.get(txt(o.portador).trim().toLowerCase())
+          : undefined;
+        const nombre = c?.nombre ?? (esCliente ? txt(o.portador) : '');
+        const asignado = !esCliente ? [txt(o.tipoPortador), txt(o.portador)].filter(Boolean).join(': ') : '';
+        return fila(o.estado, [
+          txt(o.marca), txt(o.modelo), txt(o.serial), txt(o.mac),
+          txt(c?.numeroContrato ?? o.contrato), nombre || 'Sin asignar', txt(c?.ci), txt(c?.celular),
+          asignado, txt(o.almacen), txt(o.estado)
+        ], o.fechaRegistro);
+      });
+    }
   }
 }
 
@@ -498,20 +436,20 @@ const COLUMNAS_LISTADO: Record<string, { columnas: string[]; numericas?: number[
   USUARIOS: { columnas: ['Nombre', 'Correo', 'CI', 'Teléfono', 'Cargo', 'Rol'] },
   CLIENTES: { columnas: ['Cliente', 'CI', 'Teléfono', 'Zona', 'Lugar de venta', 'Dirección', 'Estado', 'Registro'] },
   PRODUCTOS: {
-    columnas: ['Imagen', 'Producto', 'Categoría', 'U. medida', 'Precio', 'Stock', 'Stock mín.'],
+    columnas: ['Imagen', 'Producto', 'Categoría', 'U. medida', 'Precio', 'Stock', 'Stock mín.', 'Registro'],
     numericas: [4, 5, 6],
     enteras: [5, 6]
   },
   PROVEEDORES: { columnas: ['Empresa', 'Contacto', 'Correo', 'CI/NIT', 'País', 'Dirección', 'Estado', 'Registro'] },
-  ONUS: { columnas: ['Marca', 'Modelo', 'Serial', 'MAC', 'Contrato', 'Cliente', 'Portador', 'Almacén', 'Estado'] },
+  ONUS: { columnas: ['Marca', 'Modelo', 'Serial', 'MAC', 'Contrato', 'Cliente ONU', 'CI', 'Celular', 'Asignado a', 'Almacén', 'Estado'] },
   ONUS_MANTENIMIENTO: { columnas: ['Marca', 'Modelo', 'Serial', 'MAC', 'Almacén', 'Estado', 'Observaciones'] },
-  CLIENTES_ONU: { columnas: ['Contrato', 'Cliente', 'CI', 'Celular', 'Tipo', 'Dirección', 'Ubicación', 'F. nacimiento'] },
+  CLIENTES_ONU: { columnas: ['Contrato', 'Cliente', 'CI', 'Celular', 'Tipo', 'Dirección', 'Ubicación', 'F. nacimiento', 'Registro'] },
   MATERIALES: {
     columnas: ['Fecha', 'Técnico', 'Material', 'Destino', 'Entregado', 'Usado', 'Devuelto', 'Pendiente', 'Estado', 'Entregó'],
     numericas: [4, 5, 6, 7], enteras: [4, 5, 6, 7]
   },
   STOCK: {
-    columnas: ['Producto', 'Categoría', 'Stock', 'Mínimo', 'Precio', 'Valor', 'Estado'],
+    columnas: ['Producto', 'Categoría', 'Stock', 'Mínimo', 'Precio', 'Valor', 'Estado', 'Registro'],
     numericas: [2, 3, 4, 5], enteras: [2, 3]
   },
   ALERTAS: { columnas: ['Fecha', 'Producto', 'Stock actual', 'Stock mínimo', 'Estado', 'Detalle'], numericas: [2, 3], enteras: [2, 3] }
@@ -521,11 +459,11 @@ function reporteListado(tipo: TipoReporte, d: DatosReporte, f: FiltrosReporte): 
   const info = infoDe(tipo);
   const config = COLUMNAS_LISTADO[tipo];
   const palabra = (f.palabra ?? '').trim().toLowerCase();
-  // En los listados la caja de búsqueda empieza con el texto de canastillos: se ignora si no se tocó.
-  const buscar = palabra === 'canast' ? '' : palabra;
+  const buscar = palabra;
 
   const filas = listado(tipo, d)
     .filter(r => !f.contraparte || r.filtro === f.contraparte)
+    .filter(r => !info.conFecha || enRango(r.fecha, f))
     .filter(r => !buscar || r.texto.includes(buscar));
 
   const resumen = [{ etiqueta: 'Total registros', valor: String(filas.length) }];
@@ -542,7 +480,10 @@ function reporteListado(tipo: TipoReporte, d: DatosReporte, f: FiltrosReporte): 
 
   return {
     titulo: info.titulo,
-    subtitulo: [f.contraparte ? `${info.etiquetaContraparte}: ${f.contraparte}` : 'LISTADO COMPLETO'],
+    subtitulo: [
+      f.contraparte ? `${info.etiquetaContraparte}: ${f.contraparte}` : 'LISTADO COMPLETO',
+      ...(info.conFecha && (f.desde || f.hasta) ? [`REGISTRO: ${etiquetaPeriodo(f)}`] : [])
+    ],
     resumen,
     columnas: config.columnas,
     columnasNumericas: config.numericas,

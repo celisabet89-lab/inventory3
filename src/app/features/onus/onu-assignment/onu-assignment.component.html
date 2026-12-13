@@ -10,7 +10,6 @@
   </div>
 
   <div class="grid-2">
-    <!-- DATOS -->
     <section class="card">
       <h3>Datos de Asignación</h3>
 
@@ -70,13 +69,20 @@
       </div>
     </section>
 
-    <!-- DISPONIBLES -->
     <section class="card">
       <h3>ONU's Disponibles</h3>
 
       <div class="buscar">
         <label for="buscar">Buscar</label>
         <input id="buscar" type="text" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="buscar" placeholder="Serial, MAC, modelo..." />
+        <select aria-label="Marca" [ngModel]="filtroMarca()" (ngModelChange)="cambiarMarca($event)" name="f-marca">
+          <option value="">Todas las marcas</option>
+          @for (m of marcasDisp(); track m) { <option [value]="m">{{ m }}</option> }
+        </select>
+        <select aria-label="Modelo" [ngModel]="filtroModelo()" (ngModelChange)="filtroModelo.set($event)" name="f-modelo" [disabled]="!filtroMarca()">
+          <option value="">{{ filtroMarca() ? 'Todos los modelos' : 'Elige marca' }}</option>
+          @for (m of modelosDisp(); track m) { <option [value]="m">{{ m }}</option> }
+        </select>
       </div>
 
       <div class="tabla-scroll">
@@ -106,7 +112,6 @@
     </section>
   </div>
 
-  <!-- DETALLE -->
   <section class="card">
     <h3>Detalle ONU's</h3>
     <div class="sl-table-wrap">
@@ -133,6 +138,28 @@
       </table>
     </div>
   </section>
+
+  @if (tipoDestino === 'CLIENTE') {
+    <section class="card">
+      <h3>Lista de verificación de instalación</h3>
+      <div class="checklist">
+        @for (i of itemsChecklist; track i.clave) {
+          <label class="check-item">
+            <input type="checkbox" [(ngModel)]="checklist[i.clave]" [name]="'chk-' + i.clave" />
+            <span>{{ i.texto }}</span>
+          </label>
+        }
+      </div>
+      @if (checklistIncompleto) {
+        <div class="campo campo-obs-lista">
+          <label for="obsLista">Observación de la lista <span class="req">*</span></label>
+          <textarea id="obsLista" [(ngModel)]="observacionChecklist" name="obsLista"
+                    [class.invalido]="!observacionChecklist.trim()"
+                    placeholder="Explica por qué hay ítems sin marcar"></textarea>
+        </div>
+      }
+    </section>
+  }
 
   <section class="card card-registrar">
     <span class="resumen">{{ detalle().length }} ONU(s) en el detalle</span>

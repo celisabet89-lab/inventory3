@@ -16,3 +16,23 @@
 .chip-tipo:hover { border-color: var(--c); }
 .chip-tipo.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); color: #111827; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
 .chip-tipo:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.tbl-scroll { width:100%; overflow-x:auto; }
+
+.hist-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-left: 4px solid #0f766e; border-radius: 10px; background: #fff; }
+.hist-item.hist-ins { border-left-color: #2563eb; background: #f8fbff; }
+.hist-fecha { flex-shrink: 0; min-width: 88px; padding: 4px 8px; border-radius: 8px; background: #e6f4f4; color: #164b4d; font-size: 12px; font-weight: 800; text-align: center; }
+.hist-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.hist-cuerpo span { color: #64748b; font-size: 12px; }
+.hist-cuerpo p { margin: 4px 0 0; color: #334155; overflow-wrap: anywhere; white-space: pre-wrap; }
+.hist-vacio { margin: 4px 0 10px; color: #94a3b8; font-size: 13px; }
+.hist-form { margin-top: 12px; padding: 12px 14px; border: 1px dashed #b8d9d5; border-radius: 10px; background: #f0fdfa; }
+.hist-form textarea { width: 100%; padding: 9px 11px; border: 1px solid #d5e0df; border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; }
+.hist-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+.hist-item.hist-cambio { border-left-color: #d97706; background: #fffbeb; }
+.hist-izq { justify-content: flex-start; flex-wrap: wrap; }
+.chk { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; font-size: 13px; color: #334155; }
+.mat-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #e5e7eb; }
+.mat-fila input { width: 80px; padding: 6px 8px; border: 1px solid #d5e0df; border-radius: 8px; }
+.hist-form select { width: 100%; }

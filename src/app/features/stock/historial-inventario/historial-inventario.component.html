@@ -1,0 +1,125 @@
+<div class="users-page">
+  <header class="page-header">
+    <div class="header-left">
+      <i class="fas fa-clock-rotate-left header-icon"></i>
+      <div>
+        <h2>Historial de inventario</h2>
+        <span class="header-sub">Entradas, consumos, entregas, devoluciones y ajustes de cada producto.</span>
+      </div>
+    </div>
+    <button type="button" class="btn-nuevo" (click)="abrirRetiro()"><i class="fas fa-dolly"></i> Retirar material para instalación o mantenimiento</button>
+  </header>
+
+  @if (panelAbierto()) {
+    <section class="retiro-card">
+      <h3><i class="fas fa-dolly"></i> Retiro directo del almacén principal</h3>
+      <p class="gray">Descuenta el stock sin entrega previa a un técnico y queda como consumo, no como venta.</p>
+      <div class="retiro-grid">
+        <div class="campo">
+          <label for="r-prod">Material</label>
+          @if (prodElegido(); as p) {
+            <div class="elegido">
+              <strong>{{ p.articulo }}</strong> <small>{{ p.tipoProducto }} {{ p.marca }} {{ p.modelo }} {{ medidas(p) }}</small>
+              <span class="stk">Stock: {{ p.unidad }}</span>
+              <button type="button" class="accion eliminar" (click)="prodElegido.set(null)" title="Cambiar" aria-label="Cambiar material"><i class="fas fa-times"></i></button>
+            </div>
+          } @else {
+            <input id="r-prod" class="search-in" [ngModel]="buscaProd()" (ngModelChange)="buscaProd.set($event)" placeholder="Buscar material con existencias..." />
+            @for (p of sugeridos(); track p.idProducto) {
+              <button type="button" class="sug" (click)="elegirProducto(p)">
+                <strong>{{ p.articulo }}</strong>
+                <small>{{ p.tipoProducto }} {{ p.marca }} {{ p.modelo }} {{ medidas(p) }}</small>
+                <span class="stk">Stock: {{ p.unidad }}</span>
+              </button>
+            }
+          }
+        </div>
+        <div class="campo">
+          <label for="r-tipo">Destino</label>
+          <select id="r-tipo" class="f-sel" [(ngModel)]="tipoConsumo" name="r-tipo">
+            <option value="INSTALACION">Instalación</option>
+            <option value="MANTENIMIENTO">Mantenimiento</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="r-cant">Cantidad</label>
+          <input id="r-cant" type="number" min="1" class="search-in" [(ngModel)]="cantidad" name="r-cant" />
+        </div>
+      </div>
+      <div class="campo">
+        <label>Cliente</label>
+        <app-buscar-cliente (elegido)="cliente.set($event)"></app-buscar-cliente>
+      </div>
+      <div class="campo">
+        <label for="r-det">Detalle (opcional)</label>
+        <input id="r-det" class="search-in" [(ngModel)]="detalle" name="r-det" placeholder="Ej: 30 m de cable para acometida" />
+      </div>
+      <div class="retiro-btns">
+        <button type="button" class="btn-cerrar" (click)="cerrarRetiro()">Cancelar</button>
+        <button type="button" class="btn-registrar" (click)="retirar()" [disabled]="guardando()"><i class="fas fa-check"></i> {{ guardando() ? 'Guardando...' : 'Registrar retiro' }}</button>
+      </div>
+    </section>
+  }
+
+  <section class="stats-grid" aria-label="Resumen">
+    <div class="stat-card s-total"><i class="fas fa-list stat-icon"></i><div><p class="stat-val">{{ stats().total }}</p><p class="stat-lbl">Movimientos</p></div></div>
+    <div class="stat-card s-admin"><i class="fas fa-arrow-down stat-icon"></i><div><p class="stat-val">{{ stats().entradas }}</p><p class="stat-lbl">Entradas</p></div></div>
+    <div class="stat-card s-tec"><i class="fas fa-screwdriver-wrench stat-icon"></i><div><p class="stat-val">{{ stats().consumos }}</p><p class="stat-lbl">Consumos</p></div></div>
+    <div class="stat-card s-total"><i class="fas fa-cash-register stat-icon"></i><div><p class="stat-val">{{ stats().ventas }}</p><p class="stat-lbl">Ventas</p></div></div>
+  </section>
+
+  <div class="bar-filtros">
+    <app-page-size [(size)]="tamano" [(page)]="pagina"></app-page-size>
+    <div class="search-wrap">
+      <i class="fas fa-search"></i>
+      <input class="search-in" [ngModel]="busqueda()" (ngModelChange)="cambiarBusqueda($event)" placeholder="Buscar producto, marca, medidas o responsable..." />
+    </div>
+    <select class="f-sel" [ngModel]="filtro()" (ngModelChange)="cambiarFiltro($event)" aria-label="Tipo de movimiento">
+      <option value="TODOS">Todos los tipos</option>
+      @for (c of categorias; track c) { <option [value]="c">{{ cat[c].texto }}</option> }
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    @if (loading()) {
+      <div class="empty-st"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
+    } @else if (filtradas().length === 0) {
+      <div class="empty-st"><i class="fas fa-clock-rotate-left"></i><p>No hay movimientos</p></div>
+    } @else {
+      <table class="usr-table">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto y características</th><th>Cantidad</th><th>Responsable</th><th>Detalle</th></tr></thead>
+        <tbody>
+          @for (x of filtradas() | paginar:pagina():tamano(); track x.m.idMovements) {
+            <tr>
+              <td>{{ x.m.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <span class="tipo-b" [ngClass]="'t-' + x.c">{{ cat[x.c].texto }}</span>
+                @if (subtipo(x.m)) { <br><small class="gray">{{ subtipo(x.m) }}</small> }
+              </td>
+              <td>
+                <strong>{{ x.m.product?.articulo || '—' }}</strong>
+                <br><small class="gray">
+                {{ x.m.product?.tipoProducto }}
+                @if (x.m.product?.marca) { · {{ x.m.product.marca }} }
+                @if (x.m.product?.modelo) { {{ x.m.product.modelo }} }
+              </small>
+                @if (medidas(x.m.product) || x.m.product?.descripcion) {
+                  <br><small class="gray">{{ medidas(x.m.product) }} {{ x.m.product?.descripcion }}</small>
+                }
+              </td>
+              <td class="tc">
+                <strong [class.cant-mas]="cat[x.c].signo > 0" [class.cant-menos]="cat[x.c].signo < 0">
+                  {{ cat[x.c].signo > 0 ? '+' : (cat[x.c].signo < 0 ? '−' : '') }}{{ x.m.cantidad }}
+                </strong>
+                @if (x.m.product?.unidadMedida?.nombre) { <br><small class="gray">{{ x.m.product.unidadMedida.nombre }}</small> }
+              </td>
+              <td>{{ x.m.responsable || x.m.user?.profile?.name || '—' }}</td>
+              <td class="det">{{ x.m.observaciones || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pager [total]="filtradas().length" [(page)]="pagina" [size]="tamano()"></app-pager>
+    }
+  </div>
+</div>

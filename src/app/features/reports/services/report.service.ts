@@ -6,11 +6,6 @@ import { MovementsService } from '../../stock/services/movements.service';
 import { CobroService } from '../../cobro/service/cobro.service';
 import { PagoService } from '../../pago/service/pago.service';
 import { DatosReporte } from './report.builders';
-
-/**
- * Reúne los datos de movimientos, cobros y pagos. Los reportes se calculan en el
- * navegador (no hay endpoints /reports en el backend).
- */
 @Injectable({ providedIn: 'root' })
 export class ReportsService {
   private movimientos = inject(MovementsService);

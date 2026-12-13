@@ -14,6 +14,8 @@ export interface Pago {
   estado?: 'ACTIVO' | 'ANULADO';
   motivoAnulacion?: string;
   fechaAnulacion?: string;
+  tieneComprobante?: boolean;
+  comprobanteNombre?: string;
 }
 
 export interface PagoRequest {
@@ -21,6 +23,8 @@ export interface PagoRequest {
   monto: number;
   formaPago: string;
   observaciones?: string;
+  comprobante?: string;
+  comprobanteNombre?: string;
 }
 
 @Injectable({
@@ -46,6 +50,10 @@ export class PagoService {
 
   create(request: PagoRequest): Observable<Pago> {
     return this.http.post<Pago>(this.apiUrl, request);
+  }
+
+  getComprobante(id: number): Observable<{ nombre: string; datos: string }> {
+    return this.http.get<{ nombre: string; datos: string }>(`${this.apiUrl}/${id}/comprobante`);
   }
 
   anular(id: number, motivo?: string): Observable<Pago> {

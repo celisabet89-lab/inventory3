@@ -8,24 +8,23 @@ export function rolDeCargo(cargo: string | null | undefined): Rol {
   return 'OTRO';
 }
 
-/** Rutas permitidas al técnico (prefijos). */
 const RUTAS_TECNICO = [
   '/dashboard',
   '/productos/lista',
-  '/products',            // lista (las rutas new/edit se bloquean abajo)
+  '/products',
   '/movimientos/stock',
   '/movimientos/existing',
   '/onus/clientes',
   '/onus/recojo',
   '/onus/mantenimiento',
-  '/materiales'           // solo sus propios materiales
+  '/materiales',
+  '/tecnicos'
 ];
 
 const BLOQUEADAS_TECNICO = ['/products/new', '/products/edit'];
 const BLOQUEADAS_OTRO = ['/products/new', '/products/edit'];
 
-/** Rutas exclusivas del administrador. */
-const SOLO_ADMIN = ['/usuarios', '/users'];
+const SOLO_ADMIN = ['/usuarios', '/users', '/auditoria', '/respaldos'];
 
 export function puedeAcceder(rol: Rol, url: string): boolean {
   const ruta = '/' + (url.split('?')[0].split('#')[0]).replace(/^\/+/, '').replace(/\/+$/, '');
@@ -37,16 +36,10 @@ export function puedeAcceder(rol: Rol, url: string): boolean {
   if (rol === 'TECNICO') return !empieza(BLOQUEADAS_TECNICO) && empieza(RUTAS_TECNICO);
   return !empieza(BLOQUEADAS_OTRO) && empieza(RUTAS_OTRO);
 }
-
-/** Rutas de los demás cargos: solo consulta de productos. */
 const RUTAS_OTRO = ['/products', '/productos/lista'];
-
-/** Pantalla a la que se envía al usuario al entrar o al intentar abrir algo prohibido. */
 export function rutaInicial(rol: Rol): string {
   return rol === 'OTRO' ? '/productos/lista' : '/dashboard';
 }
-
-/** Solo administrador y encargado pueden crear, editar o eliminar. */
 export function puedeEditar(rol: Rol): boolean {
   return rol === 'ADMIN' || rol === 'ENCARGADO';
 }

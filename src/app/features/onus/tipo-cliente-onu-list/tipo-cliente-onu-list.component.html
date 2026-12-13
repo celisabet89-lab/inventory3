@@ -10,6 +10,7 @@
     <div class="buscar" style="margin:0">
       <input type="text" [ngModel]="busqueda()" (ngModelChange)="buscar($event)" name="buscar" placeholder="Buscar tipo..." />
     </div>
+    <button type="button" class="btn-nuevo" (click)="nuevo()"><i class="fas fa-plus"></i> Nuevo tipo</button>
   </div>
 
   @if (formAbierto()) {
@@ -25,10 +26,6 @@
           <label for="t-color">Color</label>
           <input id="t-color" type="color" [(ngModel)]="form.color" name="t-color" />
         </div>
-      </div>
-      <div class="campo">
-        <label for="t-desc">Descripción</label>
-        <input id="t-desc" type="text" [(ngModel)]="form.descripcion" name="t-desc" placeholder="Opcional" (keyup.enter)="guardar()" />
       </div>
       <div class="form-btns">
         <button type="button" class="btn-cerrar" (click)="cerrar()"><i class="fas fa-times"></i> Cancelar</button>
@@ -53,11 +50,10 @@
           <div class="cat-body">
             <h4 class="cat-nombre">{{ t.nombre }}</h4>
             <span class="cat-id">Cod {{ t.id }}</span>
-            @if (t.descripcion) { <span class="cat-desc">{{ t.descripcion }}</span> }
           </div>
           <div class="cat-actions">
-            <button type="button" class="btn-ic edit" (click)="editar(t)" title="Editar"><i class="fas fa-edit"></i></button>
-            <button type="button" class="btn-ic del" (click)="eliminar(t)" title="Eliminar"><i class="fas fa-trash"></i></button>
+            <button type="button" class="accion editar" (click)="editar(t)" title="Editar"><i class="fas fa-pen-to-square"></i></button>
+            <button type="button" class="accion eliminar" (click)="eliminar(t)" title="Eliminar"><i class="fas fa-trash"></i></button>
           </div>
         </div>
       }

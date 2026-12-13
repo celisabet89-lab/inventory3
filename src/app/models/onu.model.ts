@@ -29,3 +29,21 @@ export interface OnuRequest {
   clienteId?: number;
   productId?: number;
 }
+
+export interface ChecklistInstalacion {
+  onuEncendida: boolean;
+  potenciaOptica: boolean;
+  fibraLimpia: boolean;
+  internetProbado: boolean;
+  wifiConfigurado: boolean;
+  clienteConforme: boolean;
+}
+
+export const ITEMS_CHECKLIST: { clave: keyof ChecklistInstalacion; texto: string }[] = [
+  { clave: 'onuEncendida', texto: 'ONU encendida y con luces correctas' },
+  { clave: 'potenciaOptica', texto: 'Potencia óptica dentro de rango' },
+  { clave: 'fibraLimpia', texto: 'Conector de fibra limpio y bien ajustado' },
+  { clave: 'internetProbado', texto: 'Prueba de internet realizada' },
+  { clave: 'wifiConfigurado', texto: 'Wi-Fi configurado' },
+  { clave: 'clienteConforme', texto: 'Cliente conforme con la instalación' }
+];

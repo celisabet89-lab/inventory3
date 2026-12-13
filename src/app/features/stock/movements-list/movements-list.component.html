@@ -2,35 +2,21 @@
   class="sl-page mov-page"
   [class.mode-salida]="tipoMovimiento === 'salida'"
 >
-
-  <!-- ═══════════════════════════════════════════════════════ -->
-  <!-- HEADER -->
-  <!-- ═══════════════════════════════════════════════════════ -->
-
   <div class="page-header">
-
     <div class="header-left">
-
       <span class="header-icon">
         <i class="fas fa-exchange-alt"></i>
       </span>
-
       <div>
-
         <h2 class="header-title">
           Movimientos
         </h2>
-
         <span class="header-sub">
           Registro de Entradas y Salidas
         </span>
-
       </div>
-
     </div>
-
     <div class="header-actions">
-
       <button
         type="button"
         class="btn-report"
@@ -39,64 +25,37 @@
         <i class="fas fa-file-alt"></i>
         Reporte
       </button>
-
       <div class="breadcrumb">
-
         <i class="fas fa-home"></i>
-
         Inicio /
-
         <span class="bc-active">
           Movimientos
         </span>
-
       </div>
-
     </div>
-
   </div>
-
-
-  <!-- ═══════════════════════════════════════════════════════ -->
-  <!-- TIPO DE MOVIMIENTO -->
-  <!-- ═══════════════════════════════════════════════════════ -->
-
   <div class="tipo-selector-bar">
-
     <button
       type="button"
       class="tipo-btn"
       [class.active-entrada]="tipoMovimiento === 'entrada'"
       (click)="setTipo('entrada')"
     >
-
       <i class="fas fa-arrow-down"></i>
-
       Entrada / Compra
-
     </button>
-
-
     <button
       type="button"
       class="tipo-btn"
       [class.active-salida]="tipoMovimiento === 'salida'"
       (click)="setTipo('salida')"
     >
-
       <i class="fas fa-arrow-up"></i>
-
       Salida / Venta
-
     </button>
-
-
     <div class="tipo-indicator" aria-live="polite">
-
       <span class="indicator-dot"></span>
-
       Modo:
-
       <strong>
         {{
           tipoMovimiento === 'entrada'
@@ -104,91 +63,46 @@
             : 'Salida'
         }}
       </strong>
-
     </div>
-
   </div>
-
-
-  <!-- ═══════════════════════════════════════════════════════ -->
-  <!-- MAIN GRID -->
-  <!-- ═══════════════════════════════════════════════════════ -->
-
   <div class="main-grid">
-
-
-    <!-- ═══════════════════════════════════════════════════ -->
-    <!-- DATOS DEL MOVIMIENTO -->
-    <!-- ═══════════════════════════════════════════════════ -->
-
     <div class="panel">
-
       <div class="panel-header">
-
         <i class="fas fa-file-invoice"></i>
-
         Datos del Movimiento
-
       </div>
-
-
       <form
         [formGroup]="movForm"
         class="mov-form"
       >
-
-
-        <!-- CÓDIGO -->
-
         <div class="form-field">
-
           <label>
             Código
           </label>
-
           <input
             type="text"
             formControlName="codigo"
             class="f-ctrl f-disabled"
             readonly
           />
-
         </div>
-
-
-        <!-- FECHA -->
-
         <div class="form-field">
-
           <label>
             Fecha
             <span class="req">*</span>
           </label>
-
           <input
             type="date"
             formControlName="fecha"
             class="f-ctrl"
           />
-
         </div>
-
-
-        <!-- ═══════════════════════════════════════════════ -->
-        <!-- COMPRA -->
-        <!-- ═══════════════════════════════════════════════ -->
-
         @if (tipoMovimiento === 'entrada') {
-
-          <!-- PROVEEDOR -->
-
           <div class="form-field">
-
             <label>
               Proveedor
               <span class="req">*</span>
             </label>
-
             <select
               formControlName="contraparte"
               class="f-ctrl"
@@ -196,92 +110,61 @@
                 hasError('contraparte', 'required')
               "
             >
-
               <option value="">
                 -- Seleccione un proveedor --
               </option>
-
               @for (
                 proveedor of proveedores();
                 track proveedor.idProveedor
                 ) {
-
                 <option
                   [value]="proveedor.empresa"
                 >
-
                   {{ proveedor.empresa }}
-
                   @if (proveedor.contacto) {
                     — {{ proveedor.contacto }}
                   }
-
                 </option>
-
               }
-
+              <option [value]="EXTERNO">➕ Externo / otro (compra urgente)</option>
             </select>
-
-
             @if (
               hasError(
                 'contraparte',
                 'required'
               )
               ) {
-
               <span class="f-err-msg">
                 Debe seleccionar un proveedor
               </span>
-
             }
-
+            @if (esExterno) {
+              <input type="text" formControlName="externoNombre" class="f-ctrl" style="margin-top:8px"
+                     placeholder="Nombre de la tienda o proveedor externo *" />
+              <input type="text" formControlName="externoTelefono" class="f-ctrl" style="margin-top:8px"
+                     placeholder="Teléfono (opcional)" />
+            }
           </div>
-
-
-          <!-- FECHA LÍMITE -->
-
           <div class="form-field">
-
             <label>
               Fecha Límite
             </label>
-
             <input
               type="date"
               formControlName="fechaLimite"
               class="f-ctrl"
             />
-
           </div>
-
         }
-
-
-        <!-- ═══════════════════════════════════════════════ -->
-        <!-- VENTA -->
-        <!-- ═══════════════════════════════════════════════ -->
-
         @else {
-
           <div class="form-row-2">
-
-
-            <!-- CLIENTE -->
-
             <div class="form-field">
-
               <label>
-
                 Cliente
-
                 <span class="req">
                   *
                 </span>
-
               </label>
-
-
               <select
                 formControlName="contraparte"
                 class="f-ctrl"
@@ -295,58 +178,45 @@
                   onClienteSeleccionado($event)
                 "
               >
-
                 <option value="">
                   -- Seleccione un cliente --
                 </option>
-
-
                 @for (
                   cliente of clientes();
                   track cliente.idCliente
                   ) {
-
                   <option
                     [value]="nombreCliente(cliente)"
                   >
-
                     {{ nombreCliente(cliente) }}
-
                     @if (cliente.ci) {
                       — CI: {{ cliente.ci }}
                     }
-
                   </option>
-
                 }
-
+                <option [value]="EXTERNO">➕ Externo / otro</option>
               </select>
-
-
               @if (
                 hasError(
                   'contraparte',
                   'required'
                 )
                 ) {
-
                 <span class="f-err-msg">
                   Debe seleccionar un cliente
                 </span>
-
               }
-
+              @if (esExterno) {
+                <input type="text" formControlName="externoNombre" class="f-ctrl" style="margin-top:8px"
+                       placeholder="Nombre del cliente externo *" />
+                <input type="text" formControlName="externoTelefono" class="f-ctrl" style="margin-top:8px"
+                       placeholder="Teléfono (opcional)" />
+              }
             </div>
-
-
-            <!-- CI -->
-
             <div class="form-field">
-
               <label>
                 NIT / CI
               </label>
-
               <input
                 type="text"
                 formControlName="nitCi"
@@ -354,22 +224,12 @@
                 class="f-ctrl"
                 readonly
               />
-
             </div>
-
           </div>
-
         }
-
-
-
-        <!-- FORMA DE PAGO -->
-
         <div class="form-field">
           <label>Forma de Pago</label>
-
           <select formControlName="formaPago" class="f-ctrl">
-
             @if (tipoMovimiento === 'entrada') {
               <option value="CRÉDITO">CRÉDITO</option>
               <option value="CONTADO">CONTADO</option>
@@ -381,9 +241,7 @@
               <option value="QR">QR</option>
               <option value="CRÉDITO">A PLAZOS</option>
             }
-
           </select>
-
           @if (
             tipoMovimiento === 'salida' &&
             movForm.get('formaPago')?.value === 'CRÉDITO'
@@ -394,84 +252,61 @@
             </small>
           }
         </div>
-
-
-
-        <!-- ═══════════════════════════════════════════════ -->
-        <!-- MONEDA -->
-        <!-- ═══════════════════════════════════════════════ -->
-
+        @if (tipoMovimiento === 'entrada') {
+          <div class="form-field">
+            <label>Pago de la compra</label>
+            <label class="pago-check">
+              <input type="checkbox" [(ngModel)]="pagarAlGuardar" [ngModelOptions]="{standalone: true}" />
+              Registrar el pago completo ahora ({{ totalDetalle() | number:'1.2-2' }})
+            </label>
+            @if (pagarAlGuardar) {
+              <input type="number" min="0" step="0.01" [max]="totalDetalle()" [(ngModel)]="montoPagoInicial"
+                     [ngModelOptions]="{standalone: true}" placeholder="Monto a pagar ahora (vacío = pago completo)" />
+            }
+            <small class="pago-ayuda">
+              Si lo desmarcas, la compra queda pendiente y se paga luego desde el módulo Pagos.
+            </small>
+          </div>
+        }
         <div class="form-field">
-
           <label>
             Tipo de Moneda
           </label>
-
           <select
             formControlName="tipoMoneda"
             class="f-ctrl"
           >
-
             <option value="BOLIVIANOS">
               BOLIVIANOS
             </option>
-
             <option value="DÓLARES">
               DÓLARES
             </option>
-
           </select>
-
         </div>
-
-
-        <!-- ═══════════════════════════════════════════════ -->
-        <!-- GLOSA -->
-        <!-- ═══════════════════════════════════════════════ -->
-
         <div class="form-field">
-
           <label>
-
             {{
               tipoMovimiento === 'entrada'
                 ? 'Glosa'
                 : 'Observaciones'
             }}
-
           </label>
-
           <textarea
             formControlName="glosa"
             rows="3"
             placeholder="Notas adicionales..."
             class="f-ctrl f-textarea"
           ></textarea>
-
         </div>
-
       </form>
-
     </div>
-
-
-    <!-- ═══════════════════════════════════════════════════ -->
-    <!-- PRODUCTOS -->
-    <!-- ═══════════════════════════════════════════════════ -->
-
     <div class="panel">
-
       <div class="panel-header">
-
         <i class="fas fa-boxes"></i>
-
         Productos
-
-
         <div class="search-inline">
-
           <i class="fas fa-search"></i>
-
           <input
             type="text"
             [(ngModel)]="productSearch"
@@ -480,111 +315,69 @@
             aria-label="Buscar producto"
             class="search-mini"
           />
-
         </div>
-
       </div>
-
-
       <div class="prod-table-wrap">
-
         <div class="prod-scroll">
-
           <table class="sl-table sl-table--sm prod-table">
-
             <thead>
-
             <tr>
-
               <th style="width:36%">
                 Artículo
               </th>
-
               <th>
                 Descripción
               </th>
-
               <th style="width:13%">
                 U.Medida
               </th>
-
               @if (
                 tipoMovimiento === 'salida'
                 ) {
-
                 <th style="width:10%">
                   Stock
                 </th>
-
               }
               @else {
-
                 <th style="width:10%">
                   C.Barra
                 </th>
-
               }
-
               <th style="width:54px">
                 Foto
               </th>
-
             </tr>
-
             </thead>
-
-
             <tbody>
-
               @if (loadingProducts()) {
-
                 <tr>
-
                   <td
                     colspan="5"
                     class="td-empty"
                   >
-
                     <i class="fas fa-spinner fa-spin"></i>
-
                     Cargando...
-
                   </td>
-
                 </tr>
-
               }
-
-
               @else if (
                 filteredProducts().length === 0
                 ) {
-
                 <tr>
-
                   <td
                     colspan="5"
                     class="td-empty"
                   >
-
                     <i class="fas fa-search"></i>
-
                     Sin resultados
-
                   </td>
-
                 </tr>
-
               }
-
-
               @else {
-
                 @for (
                   p of filteredProducts();
                   track p.idProducto
                   ) {
-
                   <tr
                     class="prod-row"
                     [class.prod-agotado]="
@@ -599,28 +392,22 @@
                         : 'Clic para agregar'
                     }}"
                   >
-
                     <td class="td-art">
                       {{ p.articulo }}
                     </td>
-
                     <td class="td-desc">
                       {{
                         p.descripcion ||
                         p.articulo
                       }}
                     </td>
-
                     <td>
                       Unidad
                     </td>
-
                     <td>
-
                       @if (
                         tipoMovimiento === 'salida'
                         ) {
-
                         <span
                           [class]="
                             getStockClass(p)
@@ -628,201 +415,125 @@
                         >
                           {{ p.unidad ?? 0 }}
                         </span>
-
                       }
                       @else {
-
                         <span class="td-code">
                           {{
                             p.codigoBarras ||
                             '—'
                           }}
                         </span>
-
                       }
-
                     </td>
-
                     <td class="td-foto">
-
                       @if (p.foto) {
-
                         <img
                           [src]="p.foto"
                           [alt]="p.articulo"
                           class="prod-img"
                         />
-
                       }
                       @else {
-
                         <div class="prod-no-img">
-
                           <i class="fas fa-image"></i>
-
                         </div>
-
                       }
-
                     </td>
-
                   </tr>
-
                 }
-
               }
-
             </tbody>
-
           </table>
-
         </div>
-
-
       </div>
-
     </div>
-
   </div>
-
-
-  <!-- ═══════════════════════════════════════════════════════ -->
-  <!-- DETALLE -->
-  <!-- ═══════════════════════════════════════════════════════ -->
-
   <div class="detalle-wrap">
-
     <div class="detalle-head">
-
       <span>
-
         <i class="fas fa-list-alt"></i>
-
         Detalle de
         {{
           tipoMovimiento === 'entrada'
             ? 'Compra'
             : 'Venta'
         }}
-
       </span>
-
-
       <span class="detalle-total">
-
         Total:
-
         <strong>
           {{ formatCurrency(getTotal()) }}
         </strong>
-
       </span>
-
     </div>
-
-
     <div class="detalle-scroll">
-
       <table class="sl-table sl-table--sm det-table">
-
         <thead>
-
         <tr>
-
           <th style="width:44px">
             N°
           </th>
-
           <th>
             Artículo
           </th>
-
           <th>
             Descripción
           </th>
-
           <th style="width:54px">
             Foto
           </th>
-
           <th style="width:80px">
             U.Medida
           </th>
-
           @if (
             tipoMovimiento === 'entrada'
             ) {
-
             <th style="width:100px">
               Almacén
             </th>
-
           }
           @else {
-
             <th style="width:80px">
               Disponible
             </th>
-
           }
-
           <th style="width:80px">
             Cantidad
           </th>
-
           <th style="width:90px">
             Precio
           </th>
-
           <th style="width:80px">
             Desc.(%)
           </th>
-
           <th style="width:80px">
             Líquido
           </th>
-
           <th style="width:90px">
             Subtotal
           </th>
-
           <th style="width:44px">
             Del.
           </th>
-
         </tr>
-
         </thead>
-
-
         <tbody>
-
           @if (detalle.length === 0) {
-
             <tr>
-
               <td
                 colspan="12"
                 class="det-empty"
               >
-
                 <i class="fas fa-hand-pointer"></i>
-
                 Haz clic en un producto
                 para agregarlo
-
               </td>
-
             </tr>
-
           }
-
-
           @for (
             item of detalle;
             track item.seq
             ) {
-
             <tr
               [class.row-warn]="
                 tipoMovimiento === 'salida' &&
@@ -830,67 +541,44 @@
                 (item._product.unidad ?? 0)
               "
             >
-
               <td class="td-seq">
                 {{ item.seq }}
               </td>
-
-
               <td class="td-art-det">
                 {{ item.articulo }}
               </td>
-
-
               <td class="td-desc-det">
                 {{ item.descripcion }}
               </td>
-
-
               <td class="td-foto">
-
                 @if (item.foto) {
-
                   <img
                     [src]="item.foto"
                     [alt]="item.articulo"
                     class="prod-img-sm"
                   />
-
                 }
                 @else {
-
                   <div class="prod-no-img-sm">
-
                     <i class="fas fa-image"></i>
-
                   </div>
-
                 }
-
               </td>
-
-
               <td class="tc">
                 {{ item.uMedida }}
               </td>
-
-
               <td>
-
                 @if (
                   tipoMovimiento === 'entrada'
                   ) {
-
                   <input
                     type="text"
                     [(ngModel)]="item.almacen"
                     class="i-inline i-almacen"
                     aria-label="Almacén"
                   />
-
                 }
                 @else {
-
                   <span
                     [class]="
                       getStockClass(
@@ -902,14 +590,9 @@
                       item._product.unidad ?? 0
                     }}
                   </span>
-
                 }
-
               </td>
-
-
               <td>
-
                 <input
                   type="number"
                   [(ngModel)]="item.cantidad"
@@ -920,12 +603,8 @@
                     recalcItem(item)
                   "
                 />
-
               </td>
-
-
               <td>
-
                 <input
                   type="number"
                   [(ngModel)]="item.precio"
@@ -937,12 +616,15 @@
                     recalcItem(item)
                   "
                 />
-
+                @if (tipoMovimiento === 'entrada' && item.costos?.length) {
+                  <small class="costo-ref" title="Costos de compra por proveedor">
+                    @for (c of item.costos; track c.id) {
+                      <span>{{ c.proveedor.empresa }}: {{ c.precioCompra | number:'1.2-2' }}</span>
+                    }
+                  </small>
+                }
               </td>
-
-
               <td>
-
                 <input
                   type="number"
                   [(ngModel)]="item.descuento"
@@ -954,100 +636,57 @@
                     recalcItem(item)
                   "
                 />
-
               </td>
-
-
               <td class="tc num-val">
-
                 {{ item.liquido.toFixed(2) }}
-
               </td>
-
-
               <td class="tc num-val accent-num">
-
                 {{ item.subtotal.toFixed(2) }}
-
               </td>
-
-
               <td class="tc">
-
                 <button
                   type="button"
                   (click)="removeItem(item.seq)"
-                  class="btn-ic del btn-del"
+                  class="accion eliminar"
                   title="Eliminar"
                   aria-label="Eliminar fila"
                 >
-
                   <i class="fas fa-trash"></i>
-
                 </button>
-
               </td>
-
             </tr>
-
           }
-
         </tbody>
-
       </table>
-
     </div>
-
-
-    <!-- ═════════════════════════════════════════════════════ -->
-    <!-- BOTONES -->
-    <!-- ═════════════════════════════════════════════════════ -->
-
     <div class="detalle-foot">
-
       <button
         type="button"
         (click)="cancelar()"
         class="btn-cerrar btn-cancel"
       >
-
         <i class="fas fa-times"></i>
-
         Cancelar
-
       </button>
-
-
       <button
         type="button"
         (click)="guardar()"
         class="btn-registrar btn-guardar"
         [disabled]="loading()"
       >
-
         @if (loading()) {
-
           <i class="fas fa-spinner fa-spin"></i>
-
           Guardando...
-
         }
         @else {
-
           <i class="fas fa-save"></i>
-
           {{
             tipoMovimiento === 'entrada'
               ? 'Guardar Compra'
               : 'Registrar Venta'
           }}
-
         }
-
       </button>
-
     </div>
-
   </div>
-
 </div>

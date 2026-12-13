@@ -11,15 +11,7 @@
 
   <section class="card">
     <div class="filtros">
-      <label class="por-pagina">
-        Mostrar
-        <select aria-label="Registros por página" [ngModel]="porPagina()" (ngModelChange)="cambiarPorPagina($event)" name="porPagina">
-          @for (n of opcionesPagina; track n) {
-            <option [ngValue]="n">{{ n }}</option>
-          }
-        </select>
-        registros por página
-      </label>
+      <app-page-size [(size)]="porPagina" [(page)]="pagina" />
 
       <label>
         Buscar
@@ -55,18 +47,9 @@
       </table>
     </div>
 
-    <div class="paginacion">
-      <span>Mostrando {{ desde() }} a {{ hasta() }} de {{ enMantenimiento().length }} registros</span>
-      <div class="pag-botones">
-        <button type="button" (click)="irA(pagina() - 1)" [disabled]="pagina() === 1">Anterior</button>
-        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
-        <button type="button" (click)="irA(pagina() + 1)" [disabled]="pagina() === totalPaginas()">Siguiente</button>
-      </div>
-    </div>
+    <app-pager [(page)]="pagina" [total]="enMantenimiento().length" [size]="porPagina()" />
   </section>
 </div>
-
-<!-- MODAL DIAGNÓSTICO -->
 @if (seleccionada(); as onu) {
   <div class="modal-fondo" (click)="cerrar()" (keydown.escape)="cerrar()">
     <div class="modal modal-ancho modal-diag" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Diagnóstico ONU">
@@ -76,7 +59,6 @@
       </div>
 
       <div class="modal-body">
-        <!-- Datos de la ONU (solo lectura) -->
         <div class="ficha">
           <div><span>Cod ONU</span><b>{{ onu.id }}</b></div>
           <div><span>Estado actual</span><b>{{ onu.estado }}</b></div>

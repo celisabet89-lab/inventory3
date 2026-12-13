@@ -1,5 +1,4 @@
 <div class="scanner-container">
-  <!-- Encabezado -->
   <div class="scanner-header">
     <h1>
       <i class="fas fa-qrcode"></i>
@@ -9,8 +8,6 @@
       <i class="fas fa-times"></i>
     </button>
   </div>
-
-  <!-- Vista de Cámara -->
   <div class="camera-container">
     @if (!cameraActive()) {
       <div class="camera-placeholder">
@@ -31,8 +28,6 @@
           class="scanner-video"
         ></video>
         <canvas #canvas class="scanner-canvas"></canvas>
-
-        <!-- Overlay de guía -->
         <div class="scan-overlay">
           <div class="scan-box">
             <div class="corner corner-tl"></div>
@@ -53,8 +48,6 @@
       </div>
     }
   </div>
-
-  <!-- Producto Actual -->
   @if (currentProduct()) {
     <div class="product-info">
       <div class="product-header">
@@ -65,13 +58,11 @@
         <h3>{{ currentProduct()!.articulo }}</h3>
         <div class="product-meta">
           <span class="badge">{{ currentProduct()!.categoria }}</span>
-          <span class="stock">Stock: {{ currentProduct()!.unidad }} unidades</span>
+          <span class="stock" [class.stock-rojo]="(currentProduct()!.unidad ?? 0) <= 0">Stock: {{ currentProduct()!.unidad }} unidades</span>
         </div>
       </div>
     </div>
   }
-
-  <!-- Historial de Escaneos -->
   @if (scanHistory().length > 0) {
     <div class="scan-history">
       <div class="history-header">
@@ -104,8 +95,6 @@
       </div>
     </div>
   }
-
-  <!-- Botones de Acción -->
   <div class="action-buttons">
     @if (cameraActive()) {
       <button (click)="stopScanning()" class="btn-action btn-stop">

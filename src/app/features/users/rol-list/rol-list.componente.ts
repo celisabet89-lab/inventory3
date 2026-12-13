@@ -17,8 +17,6 @@ export class RolListComponent implements OnInit {
   roles    = signal<any[]>([]);
   loading  = signal(false);
   saving   = signal(false);
-
-  // Form inline
   showForm  = false;
   isEdit    = false;
   editId: number | null = null;
@@ -61,8 +59,7 @@ export class RolListComponent implements OnInit {
     const nombre = this.cargo.trim();
     if (!nombre) { this.errorMsg = 'El nombre del rol es requerido'; return; }
 
-    // Verificar duplicado
-    const existe = this.roles().some(r =>
+  const existe = this.roles().some(r =>
       r.cargo.toLowerCase() === nombre.toLowerCase() && r.id !== this.editId
     );
     if (existe) { this.errorMsg = `Ya existe un rol llamado "${nombre}"`; return; }

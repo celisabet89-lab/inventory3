@@ -7,6 +7,9 @@ import { ProductService } from '../services/product.service';
 import { CategoriaService } from '../services/Categoria.service';
 import { UnidadMedidaService } from '../services/unidadMedida.servise';
 import Swal from 'sweetalert2';
+import { MarcaOnu, MarcaOnuService } from '../../onus/services/marca-onu.service';
+import { ModeloOnu, ModeloOnuService } from '../../onus/services/modelo-onu.service';
+import { mensajeError } from '../../onus/services/onu-operaciones.service';
 
 interface Categoria { idCategoria: number; nombre: string; color?: string; icono?: string; }
 interface UnidadMedida { idUnidad: number; nombre: string; abreviatura: string; }
@@ -20,6 +23,12 @@ interface Product {
   foto?: string;
   categoria?: Categoria;
   unidadMedida?: UnidadMedida;
+  marca?: string;
+  modelo?: string;
+  tipoProducto?: string;
+  longitud?: number | null;
+  grosor?: number | null;
+  costoCompra?: number | null;
 }
 
 @Component({
@@ -39,6 +48,8 @@ export class ProductFormComponent implements OnInit, OnChanges {
   private readonly productSvc = inject(ProductService);
   private readonly categoriaSvc = inject(CategoriaService);
   private readonly unidadSvc = inject(UnidadMedidaService);
+  private readonly marcaSvc = inject(MarcaOnuService);
+  private readonly modeloSvc = inject(ModeloOnuService);
 
   form!: FormGroup;
   readonly saving = signal(false);
@@ -47,11 +58,14 @@ export class ProductFormComponent implements OnInit, OnChanges {
   readonly fotoPreview = signal<string | null>(null);
   readonly categorias = signal<Categoria[]>([]);
   readonly unidades = signal<UnidadMedida[]>([]);
+  readonly marcas = signal<MarcaOnu[]>([]);
+  readonly modelos = signal<ModeloOnu[]>([]);
   private readonly maxImageSize = 2 * 1024 * 1024;
 
   ngOnInit(): void {
     this.buildForm();
     this.loadCatalogs();
+    this.cargarMarcas();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -69,10 +83,36 @@ export class ProductFormComponent implements OnInit, OnChanges {
       categoria: [null, Validators.required],
       unidadMedida: [null, Validators.required],
       precio: [0, [Validators.required, Validators.min(0)]],
-      unidad: [0, [Validators.required, Validators.min(0)]],
+      unidad: [{ value: 0, disabled: true }, [Validators.required, Validators.min(0)]],
       codigoBarras: ['', [Validators.pattern('^[0-9]*$'), Validators.maxLength(50)]],
-      foto: ['']
+      foto: [''],
+      marca: ['', [Validators.maxLength(80)]],
+      modelo: ['', [Validators.maxLength(80)]],
+      tipoProducto: ['', [Validators.maxLength(80)]],
+      longitud: [null],
+      grosor: [null],
+      costoCompra: [0, [Validators.min(0)]]
     });
+    this.form.get('unidadMedida')!.valueChanges.subscribe(() => this.actualizarCaracteristicas());
+  }
+
+  readonly tiposSugeridos = ['Cable', 'Conector', 'Router', 'Herramienta', 'Accesorio', 'Equipo'];
+
+  esMetro(): boolean {
+    const id = this.form?.get('unidadMedida')?.value;
+    const u = this.unidades().find(x => Number(x.idUnidad) === Number(id));
+    if (!u) return false;
+    const n = (u.nombre ?? '').trim().toLowerCase();
+    const a = (u.abreviatura ?? '').trim().toLowerCase();
+    return n.startsWith('metro') || n === 'm' || ['m', 'mt', 'mts'].includes(a);
+  }
+
+  private actualizarCaracteristicas(): void {
+    const req: any[] = []; // longitud y grosor ya no se piden en el formulario
+    for (const c of ['longitud', 'grosor']) {
+      this.form.get(c)!.setValidators(req);
+      this.form.get(c)!.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   private loadCatalogs(): void {
@@ -107,8 +147,16 @@ export class ProductFormComponent implements OnInit, OnChanges {
       precio: Number(this.product.precio ?? 0),
       unidad: Number(this.product.unidad ?? 0),
       codigoBarras: this.product.codigoBarras ?? '',
-      foto: this.product.foto ?? ''
+      foto: this.product.foto ?? '',
+      marca: this.product.marca ?? '',
+      modelo: this.product.modelo ?? '',
+      tipoProducto: this.product.tipoProducto ?? '',
+      longitud: this.product.longitud ?? null,
+      grosor: this.product.grosor ?? null,
+      costoCompra: Number(this.product.costoCompra ?? 0)
     });
+    this.actualizarCaracteristicas();
+    this.cargarModelos();
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.fotoPreview.set(this.product.foto || null);
@@ -119,8 +167,10 @@ export class ProductFormComponent implements OnInit, OnChanges {
     if (!this.form) return;
     this.form.reset({
       articulo: '', descripcion: '', categoria: null, unidadMedida: null,
-      precio: 0, unidad: 0, codigoBarras: '', foto: ''
+      precio: 0, unidad: 0, codigoBarras: '', foto: '',
+      marca: '', modelo: '', tipoProducto: '', longitud: null, grosor: null, costoCompra: 0
     });
+    this.actualizarCaracteristicas();
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.fotoPreview.set(null);
@@ -159,6 +209,78 @@ export class ProductFormComponent implements OnInit, OnChanges {
     this.form.markAsDirty();
     const input = document.querySelector<HTMLInputElement>('.foto-file-input');
     if (input) input.value = '';
+  }
+
+  readonly NUEVA = '__nueva__';
+
+  marcaOpciones(): string[] {
+    const nombres = this.marcas().map(m => m.nombre);
+    const actual = String(this.form?.get('marca')?.value ?? '').trim();
+    if (actual && !nombres.some(n => n.toLowerCase() === actual.toLowerCase())) nombres.push(actual);
+    return nombres.sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  modeloOpciones(): string[] {
+    const nombres = this.modelos().map(m => m.nombre);
+    const actual = String(this.form?.get('modelo')?.value ?? '').trim();
+    if (actual && !nombres.some(n => n.toLowerCase() === actual.toLowerCase())) nombres.push(actual);
+    return nombres.sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  private marcaActual(): MarcaOnu | undefined {
+    const n = String(this.form.get('marca')?.value ?? '').trim().toLowerCase();
+    return this.marcas().find(m => m.nombre.toLowerCase() === n);
+  }
+
+  private cargarMarcas(): void {
+    this.marcaSvc.getAll().subscribe({
+      next: d => { this.marcas.set(d); this.cargarModelos(); },
+      error: () => { /* si falla, queda solo la marca ya escrita */ }
+    });
+  }
+
+  private cargarModelos(): void {
+    const m = this.marcaActual();
+    if (!m?.id) { this.modelos.set([]); return; }
+    this.modeloSvc.getAll(m.id).subscribe({ next: d => this.modelos.set(d), error: () => this.modelos.set([]) });
+  }
+
+  alCambiarMarca(): void {
+    const v = this.form.get('marca')!.value;
+    if (v === this.NUEVA) {
+      this.form.get('marca')!.setValue('');
+      Swal.fire({ title: 'Nueva marca', input: 'text', inputPlaceholder: 'Ej. Huawei', showCancelButton: true,
+        confirmButtonText: 'Crear', cancelButtonText: 'Cancelar', confirmButtonColor: '#1b6f6f' }).then(r => {
+        const nombre = String(r.value ?? '').trim();
+        if (!r.isConfirmed || !nombre) return;
+        const existente = this.marcas().find(m => m.nombre.toLowerCase() === nombre.toLowerCase());
+        if (existente) { this.form.get('marca')!.setValue(existente.nombre); this.cargarModelos(); return; }
+        this.marcaSvc.create({ nombre }).subscribe({
+          next: m => { this.marcas.update(l => [...l, m]); this.form.get('marca')!.setValue(m.nombre); this.form.get('modelo')!.setValue(''); this.modelos.set([]); },
+          error: err => Swal.fire({ icon: 'error', title: 'No se pudo crear la marca', text: mensajeError(err) })
+        });
+      });
+      return;
+    }
+    this.form.get('modelo')!.setValue('');
+    this.cargarModelos();
+  }
+
+  alCambiarModelo(): void {
+    const v = this.form.get('modelo')!.value;
+    if (v !== this.NUEVA) return;
+    this.form.get('modelo')!.setValue('');
+    const marca = this.marcaActual();
+    if (!marca?.id) { Swal.fire({ icon: 'info', title: 'Elige primero la marca' }); return; }
+    Swal.fire({ title: `Nuevo modelo de ${marca.nombre}`, input: 'text', inputPlaceholder: 'Ej. HG8245H', showCancelButton: true,
+      confirmButtonText: 'Crear', cancelButtonText: 'Cancelar', confirmButtonColor: '#1b6f6f' }).then(r => {
+      const nombre = String(r.value ?? '').trim();
+      if (!r.isConfirmed || !nombre) return;
+      this.modeloSvc.create({ nombre, marca: { id: marca.id } }).subscribe({
+        next: m => { this.modelos.update(l => [...l, m]); this.form.get('modelo')!.setValue(m.nombre); },
+        error: err => Swal.fire({ icon: 'error', title: 'No se pudo crear el modelo', text: mensajeError(err) })
+      });
+    });
   }
 
   hasError(field: string, errorType: string): boolean {
@@ -211,7 +333,13 @@ export class ProductFormComponent implements OnInit, OnChanges {
       codigoBarras: String(value.codigoBarras ?? '').trim() || undefined,
       foto: value.foto || undefined,
       categoria: Number(value.categoria),
-      unidadMedida: Number(value.unidadMedida)
+      unidadMedida: Number(value.unidadMedida),
+      marca: String(value.marca ?? '').trim() || undefined,
+      modelo: String(value.modelo ?? '').trim() || undefined,
+      tipoProducto: String(value.tipoProducto ?? '').trim() || undefined,
+      longitud: value.longitud != null && value.longitud !== '' ? Number(value.longitud) : undefined,
+      grosor: value.grosor != null && value.grosor !== '' ? Number(value.grosor) : undefined,
+      costoCompra: Number(value.costoCompra ?? 0)
     };
 
     const productId = this.product?.idProducto;
@@ -235,7 +363,7 @@ export class ProductFormComponent implements OnInit, OnChanges {
       error: (error) => Swal.fire({
         icon: 'error',
         title: 'No se pudo guardar el producto',
-        text: error?.error?.message || 'Verifica los datos e inténtalo nuevamente.'
+        text: (typeof error?.error === 'string' ? error.error : error?.error?.message) || 'Verifica los datos e inténtalo nuevamente.'
       })
     });
   }

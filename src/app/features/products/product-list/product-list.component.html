@@ -1,15 +1,14 @@
-<div class="sl-page">
-  <!-- HEADER -->
+<div class="users-page">
   <div class="page-header">
     <div class="header-left">
-      <span class="header-icon"><i class="fas fa-box"></i></span>
+      <i class="fas fa-box header-icon"></i>
       <div>
         <h2>Productos</h2>
-        <span class="header-sub">Gestión de inventario de productos</span>
+        <span class="header-sub">Gestión de inventario de productos · <b class="alm-tag"><i class="fas fa-warehouse"></i> Almacén principal</b></span>
       </div>
     </div>
     <div class="header-acciones">
-      <button type="button" class="btn-cerrar" (click)="exportToCSV()">
+      <button type="button" class="btn-sec" (click)="exportToCSV()">
         <i class="fas fa-download"></i> Exportar
       </button>
       @if (puedeEditar) {
@@ -20,216 +19,165 @@
     </div>
   </div>
 
-  <!-- STATS -->
   <div class="stats-grid">
     <div class="stat-card s-total">
-      <span class="stat-icon"><i class="fas fa-boxes"></i></span>
-      <div>
-        <p class="stat-val">{{ formatNumber(stats().totalProductos) }}</p>
-        <p class="stat-lbl">Total Productos</p>
-      </div>
+      <i class="fas fa-boxes stat-icon"></i>
+      <div><p class="stat-val">{{ formatNumber(stats().totalProductos) }}</p><p class="stat-lbl">Total Productos</p></div>
     </div>
-    <div class="stat-card s-bajo">
-      <span class="stat-icon"><i class="fas fa-exclamation-triangle"></i></span>
-      <div>
-        <p class="stat-val">{{ formatNumber(stats().productosBajos) }}</p>
-        <p class="stat-lbl">Stock Bajo</p>
-      </div>
+    <div class="stat-card s-admin">
+      <i class="fas fa-exclamation-triangle stat-icon"></i>
+      <div><p class="stat-val">{{ formatNumber(stats().productosBajos) }}</p><p class="stat-lbl">Stock Bajo</p></div>
     </div>
-    <div class="stat-card s-cat">
-      <span class="stat-icon"><i class="fas fa-folder"></i></span>
-      <div>
-        <p class="stat-val">{{ formatNumber(stats().categorias) }}</p>
-        <p class="stat-lbl">Categorías</p>
-      </div>
+    <div class="stat-card s-total">
+      <i class="fas fa-check-circle stat-icon"></i>
+      <div><p class="stat-val">{{ formatNumber(stats().conExistencias) }}</p><p class="stat-lbl">Con existencias</p></div>
     </div>
-    <div class="stat-card s-valor">
-      <span class="stat-icon"><i class="fas fa-dollar-sign"></i></span>
-      <div>
-        <p class="stat-val">{{ formatCurrency(stats().valorTotal) }}</p>
-        <p class="stat-lbl">Valor Total Inventario</p>
-      </div>
+    <div class="stat-card s-admin">
+      <i class="fas fa-ban stat-icon"></i>
+      <div><p class="stat-val">{{ formatNumber(stats().sinExistencias) }}</p><p class="stat-lbl">Sin existencias</p></div>
+    </div>
+    <div class="stat-card s-tec">
+      <i class="fas fa-folder stat-icon"></i>
+      <div><p class="stat-val">{{ formatNumber(stats().categorias) }}</p><p class="stat-lbl">Categorías</p></div>
+    </div>
+    <div class="stat-card s-enc">
+      <i class="fas fa-dollar-sign stat-icon"></i>
+      <div><p class="stat-val">{{ formatCurrency(stats().valorTotal) }}</p><p class="stat-lbl">Valor Total Inventario</p></div>
     </div>
   </div>
 
-  <div class="card tabla-card">
-    <!-- FILTROS -->
-    <div class="filtros">
-      <div class="search-wrap">
-        <i class="fas fa-search"></i>
-        <input
-          type="search"
-          [(ngModel)]="searchTerm"
-          (input)="onSearchInput()"
-          name="buscar-producto"
-          aria-label="Buscar productos"
-          placeholder="Buscar por nombre, código, categoría..."
-          [disabled]="loading()"
-        />
-      </div>
-      <label>
-        Categoría
-        <select [(ngModel)]="selectedCategory" (change)="applyFilters()" name="f-categoria" [disabled]="loadingCatalogs()">
-          <option value="Todas">Todas</option>
-          @for (c of categoriasDB(); track c.idCategoria) {
-            <option [value]="c.nombre">{{ c.nombre }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        Unidad
-        <select [(ngModel)]="selectedUnidad" (change)="applyFilters()" name="f-unidad" [disabled]="loadingCatalogs()">
-          <option value="Todas">Todas</option>
-          @for (u of unidadesDB(); track u.idUnidad) {
-            <option [value]="u.nombre">{{ u.nombre }} ({{ u.abreviatura }})</option>
-          }
-        </select>
-      </label>
+  <div class="bar-filtros">
+    <app-page-size [(size)]="tamano" [(page)]="pagina"></app-page-size>
+    <div class="search-wrap">
+      <i class="fas fa-search"></i>
+      <input [(ngModel)]="searchTerm" (input)="onSearchInput()" name="buscar-producto" class="search-in"
+             aria-label="Buscar productos" placeholder="Buscar por nombre, código, categoría..." [disabled]="loading()" />
     </div>
+    <select [(ngModel)]="selectedCategory" (change)="applyFilters()" name="f-categoria" class="f-sel" aria-label="Categoría" [disabled]="loadingCatalogs()">
+      <option value="Todas">Todas las categorías</option>
+      @for (c of categoriasDB(); track c.idCategoria) {
+        <option [value]="c.nombre">{{ c.nombre }}</option>
+      }
+    </select>
+    <select [(ngModel)]="selectedUnidad" (change)="applyFilters()" name="f-unidad" class="f-sel" aria-label="Unidad" [disabled]="loadingCatalogs()">
+      <option value="Todas">Todas las unidades</option>
+      @for (u of unidadesDB(); track u.idUnidad) {
+        <option [value]="u.nombre">{{ u.nombre }} ({{ u.abreviatura }})</option>
+      }
+    </select>
+  </div>
 
-    <!-- TABLA -->
+  <div class="table-wrap">
     @if (loading()) {
-      <div class="empty-st" role="status">
-        <i class="fas fa-spinner fa-spin"></i>
-        <p>Cargando productos...</p>
-      </div>
+      <div class="empty-st" role="status"><i class="fas fa-spinner fa-spin"></i> Cargando productos...</div>
     } @else if (filteredProducts().length === 0) {
       <div class="empty-st">
         <i class="fas fa-box-open"></i>
-        <p>No hay productos</p>
-        <span>{{ searchTerm ? 'No se encontraron resultados para tu búsqueda' : (puedeEditar ? 'Comienza agregando tu primer producto' : 'Aún no hay productos registrados') }}</span>
-        @if (puedeEditar && !searchTerm && selectedCategory === 'Todas' && selectedUnidad === 'Todas') {
-          <button type="button" class="btn-nuevo" (click)="openNew()">
-            <i class="fas fa-plus"></i> Agregar producto
-          </button>
-        }
+        <p>{{ searchTerm ? 'No se encontraron resultados para tu búsqueda' : (puedeEditar ? 'No hay productos. Comienza agregando el primero' : 'Aún no hay productos registrados') }}</p>
       </div>
     } @else {
-      <div class="sl-table-wrap">
-        <table class="sl-table prod-table">
-          <thead>
-          <tr>
-            <th>#</th>
-            <th>Producto</th>
-            <th>Categoría</th>
-            <th class="tc">Cantidad</th>
-            <th>Unidad medida</th>
-            <th class="tc">Precio</th>
-            <th>Acciones</th>
-          </tr>
-          </thead>
-          <tbody>
-            @for (product of getPaginatedProducts(); track product.idProducto; let i = $index) {
-              <tr [class.fila-critica]="(product.unidad ?? 0) === 0"
-                  [class.fila-baja]="(product.unidad ?? 0) > 0 && (product.unidad ?? 0) < 5">
+      <table class="usr-table prod-table">
+        <thead>
+        <tr>
+          <th>#</th><th>Producto</th><th>Descripción</th><th>Categoría</th><th class="tc">Stock en almacén principal</th>
+          <th>Unidad medida</th><th class="tc">Precio</th><th>Opciones</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (product of filteredProducts() | paginar:pagina():tamano(); track product.idProducto; let i = $index) {
+            <tr [class.fila-critica]="nivel(product) === 'critico'"
+                [class.fila-baja]="nivel(product) === 'medio'">
 
-                <td class="gray">
-                  {{ (currentPage - 1) * itemsPerPage + i + 1 }}
-                </td>
+              <td class="tc gray">
+                {{ (pagina() - 1) * tamano() + i + 1 }}
+              </td>
 
-                <td>
-                  <div class="prod-cell">
-                    @if (product.foto) {
-                      <img [src]="product.foto" class="prod-thumb" [alt]="product.articulo" />
-                    } @else {
-                      <div class="prod-avatar"
-                           [style.background]="getCategoriaColor(product) + '22'"
-                           [style.color]="getCategoriaColor(product)">
-                        <i class="fas {{ getCategoriaIcono(product) }}"></i>
-                      </div>
+              <td>
+                <div class="prod-cell">
+                  @if (product.foto) {
+                    <img [src]="product.foto" class="prod-thumb" [alt]="product.articulo" />
+                  } @else {
+                    <div class="prod-avatar"
+                         [style.background]="getCategoriaColor(product) + '22'"
+                         [style.color]="getCategoriaColor(product)">
+                      <i class="fas {{ getCategoriaIcono(product) }}"></i>
+                    </div>
+                  }
+                  <div>
+                    <span class="usr-nombre">{{ product.articulo }}</span>
+                    @if (product.marca || product.modelo || product.tipoProducto) {
+                      <span class="prod-desc"><i class="fas fa-tag"></i> {{ product.marca }}{{ product.modelo ? ' · ' + product.modelo : '' }}{{ product.tipoProducto ? ' · ' + product.tipoProducto : '' }}</span>
                     }
-                    <div>
-                      <span class="prod-nombre">{{ product.articulo }}</span>
-                      @if (product.descripcion) {
-                        <span class="prod-desc" title="{{ product.descripcion }}">
-                        {{ product.descripcion | slice:0:50 }}{{ product.descripcion.length > 50 ? '...' : '' }}
-                      </span>
-                      }
-                      @if (product.codigoBarras) {
-                        <span class="prod-desc">
+                    @if (product.longitud || product.grosor) {
+                      <span class="prod-desc"><i class="fas fa-ruler-horizontal"></i> {{ product.longitud ? product.longitud + ' m' : '' }}{{ product.longitud && product.grosor ? ' · ' : '' }}{{ product.grosor ? product.grosor + ' mm' : '' }}</span>
+                    }
+                    @if (product.codigoBarras) {
+                      <span class="prod-desc">
                         <i class="fas fa-barcode"></i> {{ product.codigoBarras }}
                       </span>
-                      }
-                    </div>
+                    }
                   </div>
-                </td>
+                </div>
+              </td>
 
-                <td>
-                  @if (product.categoria) {
-                    <span class="cat-chip"
-                          [style.background]="getCategoriaColor(product) + '22'"
-                          [style.color]="getCategoriaColor(product)"
-                          [style.borderColor]="getCategoriaColor(product) + '55'">
+              <td class="desc-cell">
+                @if (product.descripcion) {
+                  <span class="desc-txt" [title]="product.descripcion">{{ product.descripcion }}</span>
+                } @else {
+                  <span class="tc gray">—</span>
+                }
+              </td>
+
+              <td>
+                @if (product.categoria) {
+                  <span class="cat-chip"
+                        [style.background]="getCategoriaColor(product) + '22'"
+                        [style.color]="getCategoriaColor(product)"
+                        [style.borderColor]="getCategoriaColor(product) + '55'">
                     <i class="fas {{ getCategoriaIcono(product) }}"></i>
-                      {{ product.categoria.nombre }}
+                    {{ product.categoria.nombre }}
                   </span>
-                  } @else {
-                    <span class="gray">—</span>
-                  }
-                </td>
+                } @else {
+                  <span class="tc gray">—</span>
+                }
+              </td>
 
 
-                <td class="tc">
-                  <div class="stock-ctrl">
-                  <span class="stock-num" [class]="getStockClass(product.unidad ?? 0)">
+              <td class="tc">
+                <div class="stock-ctrl">
+                  <span class="stock-num" [class]="getStockClass(product)" [title]="'Stock mínimo: ' + minimoDe(product)">
                     {{ product.unidad ?? 0 }}
                   </span>
-                  </div>
-                </td>
-                <td>
+                  @if ((product.unidad ?? 0) <= 0) { <small class="sin-exist">Sin existencias</small> }
+                  @else if (nivel(product) === 'critico') { <small class="sin-exist">Bajo mínimo</small> }
+                </div>
+              </td>
+              <td>
                 <span class="unidad-badge" title="{{ getUnidadNombre(product) }}">
                   <i class="fas fa-ruler"></i> {{ getUnidadNombre(product) }}
                 </span>
-                </td>
+              </td>
 
-                <td class="tc">
-                  <span class="precio-val">{{ formatCurrency(product.precio ?? 0) }}</span>
-                </td>
-                <td class="acc-cell">
-                  @if (puedeEditar) {
-                    <button type="button" class="btn-ic edit" (click)="openEdit(product)" title="Editar producto" aria-label="Editar producto">
-                      <i class="fas fa-edit"></i>
-                    </button>
-                    <button type="button" class="btn-ic del" (click)="deleteProduct(product)" title="Eliminar producto" aria-label="Eliminar producto">
-                      <i class="fas fa-trash"></i>
-                    </button>
-                  } @else {
-                    <span class="solo-ver"><i class="fas fa-eye"></i> Solo consulta</span>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+              <td class="tc">
+                <span class="precio-val">{{ formatCurrency(product.precio ?? 0) }}</span>
+              </td>
+              <td class="acc-cell">
+                @if (puedeEditar) {
+                  <button type="button" class="accion editar" (click)="openEdit(product)" title="Editar producto" aria-label="Editar producto">
+                    <i class="fas fa-pen-to-square"></i>
+                  </button>
+                  <button type="button" class="accion eliminar" (click)="deleteProduct(product)" title="Eliminar producto" aria-label="Eliminar producto">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                } @else {
 
-      <!-- PAGINACIÓN -->
-      @if (totalPages() > 1) {
-        <div class="paginacion">
-          <span>
-            Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }} -
-            {{ Math.min(currentPage * itemsPerPage, filteredProducts().length) }} de
-            {{ filteredProducts().length }} productos
-          </span>
-          <div class="pag-botones">
-            <button type="button" (click)="previousPage()" [disabled]="currentPage === 1 || loading()" aria-label="Página anterior">
-              <i class="fas fa-chevron-left"></i>
-            </button>
-            @for (pg of getPageNumbers(); track pg) {
-              <button type="button" class="pg-num"
-                      [class.active]="pg === currentPage"
-                      [attr.aria-current]="pg === currentPage ? 'page' : null"
-                      (click)="goToPage(pg)"
-                      [disabled]="loading()">
-                {{ pg }}
-              </button>
-            }
-            <button type="button" (click)="nextPage()" [disabled]="currentPage === totalPages() || loading()" aria-label="Página siguiente">
-              <i class="fas fa-chevron-right"></i>
-            </button>
-          </div>
-        </div>
-      }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pager [(page)]="pagina" [total]="filteredProducts().length" [size]="tamano()"></app-pager>
     }
   </div>
 </div>
@@ -247,3 +195,5 @@
     </div>
   </div>
 }
+
+

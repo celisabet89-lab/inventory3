@@ -60,6 +60,11 @@ export class UserFormComponent implements OnInit, OnChanges {
       ci: ['']
     });
   }
+  private ajustarTelefono(exigir: boolean): void {
+    const c = this.userForm.get('telefono');
+    c?.setValidators(exigir ? [Validators.required] : []);
+    c?.updateValueAndValidity({ emitEvent: false });
+  }
 
   private syncFormMode(): void {
     const editando = this.isEdit && this.userId !== null;
@@ -68,8 +73,7 @@ export class UserFormComponent implements OnInit, OnChanges {
     this.mostrarPassword.set(false);
     this.loading.set(false);
 
-    // Siempre limpiar datos anteriores antes de abrir el formulario.
-    this.userForm.reset({
+  this.userForm.reset({
       name: '',
       lastName: '',
       email: '',
@@ -78,6 +82,8 @@ export class UserFormComponent implements OnInit, OnChanges {
       telefono: '',
       ci: ''
     });
+
+    this.ajustarTelefono(!editando);
 
     if (editando && this.userId !== null) {
       this.loadUser(this.userId);
@@ -118,8 +124,9 @@ export class UserFormComponent implements OnInit, OnChanges {
           password: ''
         });
 
-        // Nunca rellenar la contraseña con datos anteriores.
-        this.userForm.get('password')?.setValue('');
+        this.ajustarTelefono(!!u.profile?.telefono);
+
+      this.userForm.get('password')?.setValue('');
         this.loading.set(false);
       },
       error: () => {
@@ -172,8 +179,6 @@ export class UserFormComponent implements OnInit, OnChanges {
       telefono: v.telefono ? Number(v.telefono) : null,
       ci: v.ci ? Number(v.ci) : null
     };
-
-// Solo enviar contraseña cuando se escribió una nueva.
     if (typeof v.password === 'string' && v.password.trim() !== '') {
       data.password = v.password;
     }
@@ -195,13 +200,14 @@ export class UserFormComponent implements OnInit, OnChanges {
           showConfirmButton: false
         }).then(() => this.saved.emit());
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
+        const msg = typeof err?.error === 'string' && err.error ? err.error : (err?.error?.message || 'No se pudo guardar el usuario');
 
         Swal.fire({
           icon: 'error',
           title: 'Error',
-          text: 'No se pudo guardar el usuario'
+          text: msg
         });
       }
     });

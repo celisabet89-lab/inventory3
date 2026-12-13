@@ -1,18 +1,19 @@
 import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import Swal from 'sweetalert2';
 import { ReportsService } from '../services/report.service';
 import {
   DatosReporte, FiltrosReporte, REPORTES, TipoReporte, construirReporte, infoDe,
-  mesActual, opcionesContraparte, opcionesFormaPago
+  hoyISO, primerDiaMesISO, opcionesContraparte, opcionesFormaPago
 } from '../services/report.builders';
 import { exportarExcel, exportarPdf } from '../../../shared/exportar/exportar.util';
 
 @Component({
   selector: 'app-report-generator',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './report-generator.component.html',
   styleUrls: ['../../../shared/onu-pantalla.css', './report-generator.component.css']
 })
@@ -24,7 +25,7 @@ export class ReportGeneratorComponent implements OnInit {
 
   readonly iconos: Record<TipoReporte, string> = {
     COBRANZAS: 'fa-hand-holding-dollar', VENTAS: 'fa-cart-shopping', INGRESOS: 'fa-sack-dollar', COBROS: 'fa-receipt',
-    PAGOS: 'fa-money-bill-transfer', CANASTILLOS: 'fa-box-open', USUARIOS: 'fa-users', CLIENTES: 'fa-user-tie',
+    PAGOS: 'fa-money-bill-transfer', USUARIOS: 'fa-users', CLIENTES: 'fa-user-tie',
     PRODUCTOS: 'fa-boxes-stacked', PROVEEDORES: 'fa-truck', ONUS: 'fa-wifi',
     MATERIALES: 'fa-toolbox', CLIENTES_ONU: 'fa-user-group', ONUS_MANTENIMIENTO: 'fa-screwdriver-wrench',
     STOCK: 'fa-warehouse', ALERTAS: 'fa-bell'
@@ -33,13 +34,19 @@ export class ReportGeneratorComponent implements OnInit {
   tipo: TipoReporte = (this.route.snapshot.data['reporte'] as TipoReporte) ?? 'COBRANZAS';
 
   constructor() {
-    if (this.tipo === 'CANASTILLOS') this.filtros.palabra = 'canast';
+    this.fechasPorDefecto();
+  }
+
+  private fechasPorDefecto(): void {
+    const i = this.info;
+    this.filtros.desde = i.esListado || i.soloHasta ? '' : primerDiaMesISO();
+    this.filtros.hasta = i.esListado ? '' : hoyISO();
   }
   formato: 'PDF' | 'EXCEL' = 'PDF';
 
   filtros: FiltrosReporte = {
-    desde: mesActual(),
-    hasta: mesActual(),
+    desde: '',
+    hasta: '',
     contraparte: '',
     formaPago: '',
     palabra: ''
@@ -54,17 +61,18 @@ export class ReportGeneratorComponent implements OnInit {
     return infoDe(this.tipo);
   }
 
-  /** Texto de vista previa con los filtros activos. */
   get resumenFiltros(): string {
     const i = this.info;
     const partes: string[] = [];
-    if (i.esListado) partes.push('Listado completo');
-    else if (i.soloHasta) partes.push(`Deudas hasta ${this.filtros.hasta}`);
-    else partes.push(`${this.filtros.desde} a ${this.filtros.hasta}`);
+    const rango = (this.filtros.desde || this.filtros.hasta)
+      ? `${this.filtros.desde || 'inicio'} a ${this.filtros.hasta || 'hoy'}` : 'todas las fechas';
+    if (i.esListado) partes.push(i.conFecha ? `Registro: ${rango}` : 'Listado completo');
+    else if (i.soloHasta) partes.push(`Deudas hasta ${this.filtros.hasta || 'hoy'}`);
+    else partes.push(rango);
     partes.push(`${i.etiquetaContraparte}: ${this.filtros.contraparte || 'Todos'}`);
     if (!i.esListado) partes.push(`Pago: ${this.filtros.formaPago || 'Todas'}`);
     const palabra = (this.filtros.palabra ?? '').trim();
-    if (i.usaPalabra && palabra && palabra !== 'canast') partes.push(`Texto: "${palabra}"`);
+    if (i.usaPalabra && palabra) partes.push(`Texto: "${palabra}"`);
     return partes.join('  ·  ');
   }
 
@@ -75,7 +83,9 @@ export class ReportGeneratorComponent implements OnInit {
   elegir(tipo: TipoReporte): void {
     this.tipo = tipo;
     this.filtros.contraparte = '';
-    this.filtros.palabra = tipo === 'CANASTILLOS' ? 'canast' : '';
+    this.filtros.formaPago = '';
+    this.filtros.palabra = '';
+    this.fechasPorDefecto();
     this.actualizarOpciones();
   }
 
@@ -109,12 +119,13 @@ export class ReportGeneratorComponent implements OnInit {
   limpiarFiltros(): void {
     this.filtros.contraparte = '';
     this.filtros.formaPago = '';
-    this.filtros.palabra = this.tipo === 'CANASTILLOS' ? 'canast' : '';
+    this.filtros.palabra = '';
+    this.fechasPorDefecto();
   }
 
   generar(): void {
-    if (this.filtros.desde > this.filtros.hasta && !this.info.soloHasta && !this.info.esListado) {
-      Swal.fire('Período inválido', 'El mes inicial no puede ser posterior al final.', 'warning');
+    if (this.filtros.desde && this.filtros.hasta && this.filtros.desde > this.filtros.hasta && !this.info.soloHasta) {
+      Swal.fire('Período inválido', 'La fecha inicial no puede ser posterior a la final.', 'warning');
       return;
     }
     // Se vuelven a pedir los datos para que el reporte salga actualizado.
@@ -130,7 +141,7 @@ export class ReportGeneratorComponent implements OnInit {
     }
 
     if (this.formato === 'EXCEL') {
-      const nombre = `${tabla.titulo.replace(/\s+/g, '_')}_${this.filtros.hasta}`;
+      const nombre = `${tabla.titulo.replace(/\s+/g, '_')}_${this.filtros.hasta || hoyISO()}`;
       exportarExcel(tabla, nombre);
     } else if (!exportarPdf(tabla)) {
       Swal.fire('Ventana bloqueada', 'Permite las ventanas emergentes para ver el PDF.', 'warning');

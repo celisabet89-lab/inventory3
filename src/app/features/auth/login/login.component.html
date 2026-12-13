@@ -1,6 +1,4 @@
 <div class="login-container">
-
-  <!-- PANEL IZQUIERDO -->
   <div class="login-left">
     <div class="spheres">
       <div class="sphere-large"></div>
@@ -18,24 +16,18 @@
       </h2>
     </div>
   </div>
-
-  <!-- PANEL DERECHO - Mismo tamaño que el panel izquierdo -->
   <div class="login-right">
     <div class="login-card">
       <div class="form-separator">
         <i class="fas fa-minus separator-icon"></i>
       </div>
-
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
-
         @if (error()) {
           <div class="login-alert" role="alert">
             <i class="fas fa-triangle-exclamation"></i>
             <span>{{ error() }}</span>
           </div>
         }
-
-        <!-- USUARIO -->
         <div class="form-group">
           <label class="form-label" for="login-email">
             <i class="fas fa-user form-icon"></i>
@@ -65,8 +57,6 @@
             </p>
           }
         </div>
-
-        <!-- CONTRASEÑA -->
         <div class="form-group">
           <label class="form-label" for="login-password">
             <i class="fas fa-key form-icon"></i>
@@ -95,8 +85,6 @@
             </p>
           }
         </div>
-
-        <!-- OPCIONES -->
         <div class="options">
           <label class="remember">
             <input type="checkbox" class="checkbox" [checked]="recordar()" (change)="toggleRecordar()" />
@@ -112,8 +100,6 @@
         <div class="form-separator">
           <i class="fas fa-minus separator-icon"></i>
         </div>
-
-        <!-- BOTÓN -->
         <button type="submit" [disabled]="loading()" class="login-btn">
           @if (loading()) {
             <i class="fas fa-spinner fa-spin loading-icon"></i>

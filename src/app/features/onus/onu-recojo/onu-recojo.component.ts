@@ -6,11 +6,13 @@ import { OnuOperacionesService, cargoDe, hoyISO, mensajeError, nombreCliente, no
 import { UserService } from '../../users/services/user.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Onu } from '../../../models/onu.model';
+import { MENSAJE_OFFLINE, esRespuestaOffline } from '../../../core/services/offline-queue.service';
 
 interface LineaDetalle {
   onu: Onu;
   observaciones: string;
 }
+
 
 @Component({
   selector: 'app-onu-recojo',
@@ -35,22 +37,19 @@ export class OnuRecojoComponent implements OnInit {
   fecha = hoyISO();
   usuario = '';
   observaciones = '';
-
-  /** ONUs asignadas a clientes ONU (en poder del cliente) que todavía no están en el detalle. */
   disponibles = computed(() => {
     const enDetalle = new Set(this.detalle().map(l => l.onu.id));
     const t = this.busqueda().toLowerCase().trim();
     return this.onus()
       .filter(o => (o.estado === 'Instalado' || o.estado === 'Asignada') && o.tipoPortador === 'Cliente' && !enDetalle.has(o.id))
       .filter(o => !t || [o.id, o.marca, o.modelo, o.serial, o.mac, o.contrato, nombreCliente(o)]
-        .some(v => String(v ?? '').toLowerCase().includes(t)));
+        .some(v => { const x = String(v ?? '').toLowerCase(); const ts = t.replace(/[^0-9a-z]/g, ''); return x.includes(t) || (ts.length > 0 && x.replace(/[^0-9a-z]/g, '').includes(ts)); }));
   });
 
   ngOnInit(): void {
     this.cargar();
     this.userService.getAll().subscribe({
       next: users => {
-        // Solo los técnicos recogen ONUs; si ningún usuario tiene cargo reconocido, se muestran todos
         const tecnicos = users.filter(u => cargoDe(u) === 'Técnico');
         const lista = (tecnicos.length ? tecnicos : users).map(nombreUsuario);
         this.usuarios.set([...new Set(lista)].sort((a, b) => a.localeCompare(b, 'es')));
@@ -105,6 +104,12 @@ export class OnuRecojoComponent implements OnInit {
     }).subscribe({
       next: res => {
         this.guardando.set(false);
+        if (esRespuestaOffline(res)) {
+          Swal.fire({ icon: 'info', title: 'Guardado sin conexión', text: MENSAJE_OFFLINE, confirmButtonColor: '#1b6f6f' });
+          this.detalle.set([]);
+          this.observaciones = '';
+          return;
+        }
         Swal.fire({ icon: 'success', title: 'Recojo registrado', text: `${res.length} ONU(s) recogidas por ${this.usuario}. Pasan a revisión en Mantenimiento.`, timer: 2600, showConfirmButton: false });
         this.detalle.set([]);
         this.observaciones = '';

@@ -73,7 +73,6 @@ export class CategoriaListComponent implements OnInit {
   }
 
   openEdit(categoria: Categoria): void {
-    // Obtener el ID correctamente (puede ser id o idCategoria)
     const id = categoria.idCategoria || categoria.id;
     if (!id) {
       Swal.fire({
@@ -106,7 +105,6 @@ export class CategoriaListComponent implements OnInit {
       return;
     }
 
-    // Verificar duplicados
     const dup = this.categorias().some(c => {
       const cId = c.idCategoria || c.id;
       return c.nombre.toLowerCase() === this.nombre.trim().toLowerCase() && cId !== this.editId;
@@ -153,7 +151,6 @@ export class CategoriaListComponent implements OnInit {
   }
 
   eliminar(categoria: Categoria): void {
-    // Obtener el ID correctamente
     const id = categoria.idCategoria || categoria.id;
 
     if (!id) {
@@ -209,7 +206,6 @@ export class CategoriaListComponent implements OnInit {
     });
   }
 
-  // Método auxiliar para obtener el ID de una categoría
   getCategoriaId(categoria: Categoria): number | undefined {
     return categoria.idCategoria || categoria.id;
   }

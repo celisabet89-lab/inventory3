@@ -12,6 +12,12 @@ export interface ProductRequest {
   codigoBarras?: string;
   categoria?:    number;
   unidadMedida?: number;
+  marca?:        string;
+  modelo?:       string;
+  tipoProducto?: string;
+  longitud?:     number;
+  grosor?:       number;
+  costoCompra?:  number;
 }
 
 @Injectable({ providedIn: 'root' })

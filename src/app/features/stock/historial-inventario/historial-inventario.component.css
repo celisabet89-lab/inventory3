@@ -1,0 +1,20 @@
+.tipo-b { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#e2e8f0; color:#334155; }
+.t-COMPRA, .t-RECEPCION, .t-ONU, .t-DEVOLUCION { background:#dcfce7; color:#166534; }
+.t-CONSUMO { background:#ffedd5; color:#9a3412; }
+.t-VENTA { background:#dbeafe; color:#1e40af; }
+.t-ENTREGA { background:#ede9fe; color:#5b21b6; }
+.t-AJUSTE { background:#fef9c3; color:#854d0e; }
+.cant-mas { color:#15803d; }
+.cant-menos { color:#b91c1c; }
+.det { max-width:320px; font-size:13px; color:#475569; }
+.gray { color:#64748b; }
+.retiro-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; margin:0 0 16px; display:flex; flex-direction:column; gap:12px; }
+.retiro-card h3 { margin:0; font-size:16px; }
+.retiro-grid { display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; }
+@media (max-width:720px) { .retiro-grid { grid-template-columns:1fr; } }
+.campo { display:flex; flex-direction:column; gap:4px; }
+.campo label { font-size:13px; font-weight:600; color:#334155; }
+.sug, .elegido { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; cursor:pointer; margin-top:4px; }
+.elegido { cursor:default; background:#eef2ff; }
+.stk { margin-left:auto; font-size:12px; font-weight:600; color:#166534; }
+.retiro-btns { display:flex; justify-content:flex-end; gap:10px; }

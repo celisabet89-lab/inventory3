@@ -1,0 +1,99 @@
+<div class="pm-overlay" (click)="cerrar.emit()">
+  <section class="pm-box" role="dialog" aria-modal="true" aria-labelledby="pm-title" (click)="$event.stopPropagation()">
+    <header class="pm-head">
+      <div>
+        <span id="pm-title"><i class="fas fa-cart-shopping"></i> Pedido a proveedor</span>
+        <small>Reposición de inventario · recepción de proveedor (no es entrega a técnicos)</small>
+      </div>
+      <button type="button" class="pm-x" (click)="cerrar.emit()" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+    </header>
+
+    <div class="pm-body">
+      <div class="pm-field">
+        <label for="pm-prov">Proveedor *</label>
+        <select id="pm-prov" [(ngModel)]="proveedorId" (ngModelChange)="alCambiarProveedor()" [disabled]="cargandoProveedores">
+          <option [ngValue]="null">{{ cargandoProveedores ? 'Cargando proveedores...' : 'Selecciona un proveedor' }}</option>
+          @if (vinculados.length) {
+            <optgroup label="Proveedores de este producto">
+              @for (p of vinculados; track p.idProveedor) {
+                <option [ngValue]="p.idProveedor">{{ p.empresa }}{{ p.contacto ? ' · ' + p.contacto : '' }}</option>
+              }
+            </optgroup>
+          }
+          <optgroup [label]="vinculados.length ? 'Otros proveedores' : 'Proveedores'">
+            @for (p of otros; track p.idProveedor) {
+              <option [ngValue]="p.idProveedor">{{ p.empresa }}{{ p.contacto ? ' · ' + p.contacto : '' }}</option>
+            }
+          </optgroup>
+        </select>
+        @if (errorProveedores) {
+          <span class="pm-err">{{ errorProveedores }} <button type="button" class="pm-link" (click)="cargarProveedores()">Reintentar</button></span>
+        } @else if (!cargandoProveedores && proveedores.length === 0) {
+          <span class="pm-err">No hay proveedores activos. Regístralos en el módulo Proveedores.</span>
+        }
+        @if (proveedorSel; as p) {
+          <span class="pm-hint"><i class="fas fa-phone"></i> {{ p.telefono || 'Sin celular registrado' }}</span>
+        }
+      </div>
+
+      <div class="pm-lines">
+        <div class="pm-field">
+          <label for="pm-buscar">Buscar producto *</label>
+          <div class="pm-search"><i class="fas fa-search" aria-hidden="true"></i>
+            <input id="pm-buscar" type="text" autocomplete="off" placeholder="Escribe el nombre del producto..."
+                   [ngModel]="busqueda" (ngModelChange)="alBuscar($event)" name="pm-buscar" />
+          </div>
+        </div>
+        <div class="pm-opciones">
+          @for (p of sugeridos(); track p.idProducto) {
+            <button type="button" class="pm-op" [class.sel]="elegidoId === p.idProducto" (click)="elegir(p)">
+              <span class="pm-op-n">{{ p.articulo }}</span>
+              <span class="pm-op-s" [class.bajo]="p.stockActual <= p.stockMinimo">Stock {{ p.stockActual }} / mín. {{ p.stockMinimo }}</span>
+            </button>
+          } @empty {
+            <div class="pm-vacio">{{ busqueda.trim() ? 'No hay productos con ese nombre.' : 'No hay productos disponibles.' }}</div>
+          }
+          @if (disponibles().length > sugeridos().length) {
+            <div class="pm-mas">Mostrando {{ sugeridos().length }} de {{ disponibles().length }}. Escribe para buscar uno concreto.</div>
+          }
+        </div>
+        @if (elegido(); as e) {
+          <div class="pm-agregar">
+            <div class="pm-elegido"><i class="fas fa-circle-check"></i> <b>{{ e.articulo }}</b></div>
+            <div class="pm-field qty">
+              <label for="pm-cant">Cantidad a pedir</label>
+              <input id="pm-cant" type="number" min="1" step="1" [(ngModel)]="cantNueva" name="pm-cant" (keydown.enter)="agregarElegido(); $event.preventDefault()" />
+            </div>
+            <button type="button" class="pm-save" (click)="agregarElegido()"><i class="fas fa-plus"></i> Agregar</button>
+          </div>
+        }
+
+        <div class="pm-carrito">
+          <div class="pm-carrito-head"><span><i class="fas fa-basket-shopping"></i> Productos del pedido</span><span>{{ lineas.length }} producto(s)</span></div>
+          @for (l of lineas; track l.productoId; let i = $index) {
+            <div class="pm-fila">
+              <span class="pm-fila-n">{{ producto(l.productoId)?.articulo }}</span>
+              <input type="number" min="1" step="1" [(ngModel)]="l.cantidad" [name]="'pm-q' + i" aria-label="Cantidad" />
+              <input type="number" min="0" step="0.01" [(ngModel)]="l.precio" [name]="'pm-p' + i" placeholder="Precio" aria-label="Precio de compra" />
+              <button type="button" class="accion eliminar" (click)="quitarLinea(i)" title="Quitar" aria-label="Quitar"><i class="fas fa-trash"></i></button>
+            </div>
+          } @empty {
+            <div class="pm-vacio">Busca un producto, elígelo y pulsa Agregar.</div>
+          }
+        </div>
+      </div>
+
+      <div class="pm-field">
+        <label for="pm-obs">Observaciones (opcional)</label>
+        <input id="pm-obs" type="text" maxlength="300" [(ngModel)]="observaciones" />
+      </div>
+      @if (total() > 0) { <p class="pm-total">Costo estimado: <strong>{{ total() | number:'1.2-2' }}</strong></p> }
+    </div>
+
+    <footer class="pm-foot">
+      <button type="button" class="pm-cancel" (click)="cerrar.emit()" [disabled]="guardando">Cancelar</button>
+      <button type="button" class="pm-save" (click)="guardar(false)" [disabled]="guardando"><i class="fas fa-save"></i> Guardar pedido</button>
+      <button type="button" class="pm-wa" (click)="guardar(true)" [disabled]="guardando"><i class="fab fa-whatsapp"></i> Guardar y avisar por WhatsApp</button>
+    </footer>
+  </section>
+</div>

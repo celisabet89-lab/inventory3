@@ -36,3 +36,25 @@
 .cat-desc i { color: #1b6f6f; width: 14px; }
 .lv-estado { margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: #d1fae5; color: #047857; font-size: 11px; font-weight: 700; }
 .lv-estado.off { background: #fee2e2; color: #b91c1c; }
+
+/* Formulario en línea, mismo estilo que Roles */
+.lv-form-card { padding: 22px 24px; margin-bottom: 22px; border: 1px solid #dbe7ef; border-left: 4px solid #0f766e; border-radius: 15px; background: #fff; box-shadow: 0 5px 18px rgba(23,37,84,.05); }
+.lv-form-titulo { margin: 0 0 14px; font-size: 15px; color: #172554; font-weight: 750; }
+.lv-form-row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 14px; }
+.lv-field { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 200px; }
+.lv-field label { color: #334155; font-size: 13px; font-weight: 700; }
+.lv-input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid #dbe4ee; border-radius: 10px; background: #f8fafc; font: inherit; font-size: 14px; color: #111827; outline: none; transition: border-color .2s, box-shadow .2s, background .2s; }
+.lv-input::placeholder { color: #94a3b8; }
+.lv-input:focus { border-color: #0f766e; background: #fff; box-shadow: 0 0 0 3px rgba(15,118,110,.09); }
+.lv-input.invalido { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.07); }
+.lv-btns { display: flex; flex-wrap: wrap; gap: 9px; }
+.lv-cancel, .lv-save { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 17px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s, box-shadow .2s; }
+.lv-cancel { border: 1px solid #dbe4ee; background: #fff; color: #475569; }
+.lv-cancel:hover:not(:disabled) { background: #f1f5f9; }
+.lv-save { border: 1px solid #0f766e; background: linear-gradient(135deg, #0f766e, #115e59); color: #fff; }
+.lv-save:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 13px rgba(15,118,110,.2); }
+.lv-save:disabled, .lv-cancel:disabled { opacity: .55; cursor: not-allowed; }
+.lv-extra { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px dashed #e2e8f0; }
+.lv-extra .lv-field { flex: 1 1 200px; }
+.lv-extra .lv-ancho { flex: 1 1 320px; }
+@media (max-width: 640px) { .lv-form-card { padding: 17px; } .lv-form-row { flex-direction: column; align-items: stretch; } .lv-btns button { flex: 1; } }

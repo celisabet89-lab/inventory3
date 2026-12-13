@@ -51,13 +51,8 @@ export class AuthService {
 
     return this.http.post<User>(this.loginUrl, request).pipe(
       tap(user => {
-        // El backend devuelve directamente el usuario.
-        // Nunca guardamos la contraseña en localStorage.
         const authenticatedUser: User = { ...user };
-
         delete authenticatedUser.password;
-
-        // El token de sesión va aparte: el servidor lo exige en cada petición.
         if (authenticatedUser.token) localStorage.setItem('token', authenticatedUser.token);
         delete authenticatedUser.token;
 
@@ -95,54 +90,39 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem('user');
     localStorage.removeItem('token');
-
     sessionStorage.removeItem('token');
-
     this._currentUser.next(null);
-
     this.router.navigate(['/login']);
   }
-
   getCurrentUser(): User | null {
     return this._currentUser.getValue();
   }
-
   getUserFromStorage(): User | null {
     return this.getCurrentUser();
   }
-
   isAuthenticated(): boolean {
     return this._currentUser.getValue() !== null;
   }
-
   isLoggedIn(): boolean {
     return this.isAuthenticated();
   }
-
   isAdmin(): boolean {
     const user = this._currentUser.getValue();
-
     const cargo  =
       user?.profile?.cargo ??
       user?.rol?.cargo ??
       '';
-
     return String(cargo)
       .toLowerCase()
       .includes('admin');
   }
-
-  /** Rol efectivo del usuario (ADMIN, ENCARGADO, TECNICO u OTRO). */
   rol(): Rol {
     const user = this._currentUser.getValue();
     return rolDeCargo(user?.rol?.cargo ?? user?.profile?.cargo ?? '');
   }
-
   canAccess(url: string): boolean {
     return puedeAcceder(this.rol(), url);
   }
-
-  /** false para el técnico: solo consulta. */
   canEdit(): boolean {
     return puedeEditar(this.rol());
   }

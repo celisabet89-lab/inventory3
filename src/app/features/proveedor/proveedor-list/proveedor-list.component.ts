@@ -4,13 +4,15 @@ import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { ProveedorService } from '../service/proveedor.service';
 import { ProveedorFormComponent } from '../proveedor-form/proveedor-form.component';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 
 @Component({
   selector: 'app-proveedor-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ProveedorFormComponent],
+  imports: [CommonModule, FormsModule, ProveedorFormComponent, PageSizeComponent, PagerComponent, PaginarPipe],
   templateUrl: './proveedor-list.component.html',
-  styleUrls: ['./proveedor-list.component.css']
+  styleUrls: ['./proveedor-list.component.css', '../../../shared/components/formato-usuarios.css']
 })
 export class ProveedorListComponent implements OnInit {
   private readonly proveedorService = inject(ProveedorService);
@@ -26,12 +28,12 @@ export class ProveedorListComponent implements OnInit {
   searchTerm = '';
   filtroPais = 'TODOS';
   filtroEstado = 'TODOS';
+  filtroLugar = 'TODOS';
+  lugaresDisponibles = signal<string[]>([]);
 
   stats = signal({ total: 0, activos: 0, inactivos: 0 });
-  currentPage = 1;
-  itemsPerPage = 10;
-  totalPages = signal(1);
-  readonly Math = Math;
+  pagina = signal(1);
+  tamano = signal(10);
 
   ngOnInit(): void {
     this.loadProveedores();
@@ -47,6 +49,10 @@ export class ProveedorListComponent implements OnInit {
           [...new Set(lista.map(p => String(p?.pais ?? '').trim()).filter(Boolean))]
             .sort((a, b) => a.localeCompare(b, 'es'))
         );
+        this.lugaresDisponibles.set(
+          [...new Set(lista.map(p => String(p?.lugarVenta?.nombre ?? '').trim()).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, 'es'))
+        );
         this.calcStats(lista);
         this.applyFilters(false);
         this.loading.set(false);
@@ -56,7 +62,6 @@ export class ProveedorListComponent implements OnInit {
         this.proveedores.set([]);
         this.filteredProveedores.set([]);
         this.paisesDisponibles.set([]);
-        this.totalPages.set(1);
         this.loading.set(false);
         Swal.fire({
           icon: 'error',
@@ -83,8 +88,8 @@ export class ProveedorListComponent implements OnInit {
     if (term) {
       result = result.filter(p => {
         const values = [
-          p?.empresa, p?.contacto, p?.email, p?.ruc, p?.ciNit, p?.nit,
-          p?.telefono, p?.celular, p?.pais, p?.direccion, p?.observaciones
+          p?.empresa, p?.contacto, p?.telefono, p?.email, p?.ruc, p?.ciNit, p?.nit,
+          p?.telefono, p?.celular, p?.pais, p?.direccion, p?.observaciones, p?.lugarVenta?.nombre
         ];
         return values.some(value => String(value ?? '').toLocaleLowerCase('es').includes(term));
       });
@@ -94,13 +99,16 @@ export class ProveedorListComponent implements OnInit {
       result = result.filter(p => p?.pais === this.filtroPais);
     }
 
+    if (this.filtroLugar !== 'TODOS') {
+      result = result.filter(p => (p?.lugarVenta?.nombre ?? '') === this.filtroLugar);
+    }
+
     if (this.filtroEstado !== 'TODOS') {
       result = result.filter(p => String(p?.estado ?? 'ACTIVO').toUpperCase() === this.filtroEstado);
     }
 
     this.filteredProveedores.set(result);
-    this.totalPages.set(Math.max(1, Math.ceil(result.length / this.itemsPerPage)));
-    if (resetPage || this.currentPage > this.totalPages()) this.currentPage = 1;
+    if (resetPage) this.pagina.set(1);
   }
 
   onSearchChange(): void {
@@ -111,12 +119,11 @@ export class ProveedorListComponent implements OnInit {
     this.applyFilters();
   }
 
-  onEstadoChange(): void {
+  onLugarChange(): void {
     this.applyFilters();
   }
 
-  onItemsPerPageChange(): void {
-    this.itemsPerPage = Number(this.itemsPerPage) || 10;
+  onEstadoChange(): void {
     this.applyFilters();
   }
 
@@ -242,6 +249,7 @@ export class ProveedorListComponent implements OnInit {
       title: this.escapeHtml(proveedor?.empresa || 'Detalle del proveedor'),
       html: `<div class="proveedor-detalle" style="text-align:left;line-height:1.8">
         ${linea('Contacto', proveedor?.contacto)}
+        ${linea('Celular', proveedor?.telefono)}
         ${linea('Correo', proveedor?.email)}
         ${linea('País', proveedor?.pais)}
         ${linea('Dirección', proveedor?.direccion)}
@@ -263,30 +271,6 @@ export class ProveedorListComponent implements OnInit {
 
   getStatusText(estado: string): string {
     return String(estado ?? 'ACTIVO').toUpperCase() === 'ACTIVO' ? 'Activo' : 'Inactivo';
-  }
-
-  getPaginatedProveedores(): any[] {
-    const start = (this.currentPage - 1) * this.itemsPerPage;
-    return this.filteredProveedores().slice(start, start + this.itemsPerPage);
-  }
-
-  goToPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages()) this.currentPage = page;
-  }
-
-  previousPage(): void {
-    if (this.currentPage > 1) this.currentPage--;
-  }
-
-  nextPage(): void {
-    if (this.currentPage < this.totalPages()) this.currentPage++;
-  }
-
-  getPageNumbers(): number[] {
-    const total = this.totalPages();
-    const start = Math.max(1, Math.min(this.currentPage - 2, total - 4));
-    const end = Math.min(total, start + 4);
-    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
   }
 
   private escapeHtml(value: unknown): string {

@@ -8,8 +8,9 @@ import { imprimirRecibo as imprimirReciboComun, usuarioEmisor } from '../../../s
 
 import { MovementsService } from '../../stock/services/movements.service';
 import { Pago, PagoService } from '../service/pago.service';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 
-/** Una línea de la compra: el producto que se compró al proveedor. */
 interface ProductoCompra {
   articulo: string;
   cantidad: number;
@@ -17,7 +18,6 @@ interface ProductoCompra {
   subtotal: number;
 }
 
-/** Una compra (movimientos de ENTRADA con el mismo código) y su estado de pago. */
 interface Compra {
   codigoCompra: string;
   proveedorNombre: string;
@@ -30,21 +30,16 @@ interface Compra {
   formaPago: string;
 }
 
-/**
- * PENDIENTES = compras con saldo por pagar.
- * GESTION    = compras pagadas por completo (historial, recibo y anular).
- */
 type Vista = 'PENDIENTES' | 'GESTION';
 
 @Component({
   selector: 'app-pago-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PageSizeComponent, PagerComponent, PaginarPipe],
   templateUrl: './pago-list.component.html',
   styleUrls: ['../../../shared/onu-pantalla.css', './pago-list.component.css']
 })
 export class PagoListComponent implements OnInit {
-  /** Formas de pago disponibles en la ventana «Registrar pago». */
   readonly formasPago = [
     { valor: 'EFECTIVO', texto: 'Efectivo', icono: 'fa-money-bill-wave' },
     { valor: 'TRANSFERENCIA', texto: 'Transferencia', icono: 'fa-building-columns' },
@@ -58,7 +53,6 @@ export class PagoListComponent implements OnInit {
   private movementsService = inject(MovementsService);
   private pagoService = inject(PagoService);
 
-  /** La ruta decide qué módulo es: data: { vista: 'PENDIENTES' | 'GESTION' } */
   readonly vista: Vista = this.route.snapshot.data['vista'] ?? 'PENDIENTES';
 
   compras: Compra[] = [];
@@ -67,6 +61,8 @@ export class PagoListComponent implements OnInit {
 
   busqueda = '';
   filtroEstado = 'TODOS';
+  pagina = 1;
+  tamano = 10;
   cargando = false;
   errorCarga = false;
 
@@ -80,6 +76,7 @@ export class PagoListComponent implements OnInit {
   monto = 0;
   formaPago = 'EFECTIVO';
   observaciones = '';
+  comprobante: { nombre: string; datos: string } | null = null;
   guardando = false;
 
   ngOnInit(): void {
@@ -95,8 +92,6 @@ export class PagoListComponent implements OnInit {
       ? 'Compras con saldo por pagar, con los productos de cada una.'
       : 'Compras pagadas por completo: consulta el historial, imprime el recibo o anula un pago.';
   }
-
-  // ── Carga de datos ──────────────────────────────────────────────
 
   cargarDatos(): void {
     this.cargando = true;
@@ -125,7 +120,6 @@ export class PagoListComponent implements OnInit {
     });
   }
 
-  /** Los pagos anulados no cuentan; los antiguos sin estado se consideran activos. */
   esActivo(pago: Pago): boolean {
     return !pago.estado || pago.estado === 'ACTIVO';
   }
@@ -182,7 +176,6 @@ export class PagoListComponent implements OnInit {
         .trim()
         .toUpperCase();
 
-      // Una compra marcada como pagada al contado no tiene registros de pago.
       const totalPagado =
         estadoOriginal === 'PAGADO' && totalRegistrado === 0
           ? totalCompra
@@ -222,18 +215,21 @@ export class PagoListComponent implements OnInit {
     return compra.saldoPendiente > 0.01;
   }
 
-  /** Compra saldada sin registros de pago: se pagó al contado al comprarla. */
   esContado(compra: Compra): boolean {
     return !this.pagos.some(
       p => this.esActivo(p) && String(p.codigoCompra).trim() === compra.codigoCompra
     );
   }
 
+  cambioFiltro(): void {
+    this.pagina = 1;
+    this.aplicarFiltros();
+  }
+
   aplicarFiltros(): void {
     const texto = this.busqueda.trim().toLowerCase();
 
     this.comprasFiltradas = this.compras.filter(compra => {
-      // Pendientes: solo con saldo. Gestión: solo pagadas por completo.
       const coincideVista =
         this.vista === 'PENDIENTES' ? this.tieneSaldo(compra) : !this.tieneSaldo(compra);
 
@@ -254,10 +250,9 @@ export class PagoListComponent implements OnInit {
   limpiarFiltros(): void {
     this.busqueda = '';
     this.filtroEstado = 'TODOS';
+    this.pagina = 1;
     this.aplicarFiltros();
   }
-
-  // ── Registrar un pago ───────────────────────────────────────────
 
   abrirPago(compra: Compra): void {
     if (!this.tieneSaldo(compra)) {
@@ -274,6 +269,7 @@ export class PagoListComponent implements OnInit {
     this.monto = Number(compra.saldoPendiente.toFixed(2));
     this.formaPago = 'EFECTIVO';
     this.observaciones = '';
+    this.comprobante = null;
     this.mostrarFormulario = true;
     this.mostrandoHistorial = false;
   }
@@ -315,7 +311,9 @@ export class PagoListComponent implements OnInit {
       codigoCompra: compra.codigoCompra,
       monto,
       formaPago: this.formaPago,
-      observaciones: this.observaciones.trim()
+      observaciones: this.observaciones.trim(),
+      comprobante: this.comprobante?.datos,
+      comprobanteNombre: this.comprobante?.nombre
     }).subscribe({
       next: () => {
         this.guardando = false;
@@ -338,8 +336,45 @@ export class PagoListComponent implements OnInit {
       }
     });
   }
+  alElegirComprobante(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
 
-  // ── Historial ───────────────────────────────────────────────────
+    const valido = archivo.type.startsWith('image/') || archivo.type === 'application/pdf';
+    if (!valido || archivo.size > 5 * 1024 * 1024) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Archivo no válido',
+        text: 'Adjunta una imagen o un PDF de hasta 5 MB.',
+        confirmButtonColor: '#1b6f6f'
+      });
+      return;
+    }
+
+    const lector = new FileReader();
+    lector.onload = () => (this.comprobante = { nombre: archivo.name, datos: String(lector.result) });
+    lector.readAsDataURL(archivo);
+  }
+
+  quitarComprobante(): void {
+    this.comprobante = null;
+  }
+
+  verComprobante(pago: Pago): void {
+    if (pago.idPago == null) return;
+    this.pagoService.getComprobante(pago.idPago).subscribe({
+      next: ({ datos }) => {
+        const [cabecera, base64] = datos.split(',');
+        const tipo = /data:([^;]+)/.exec(cabecera)?.[1] ?? 'application/octet-stream';
+        const bytes = Uint8Array.from(atob(base64 ?? ''), c => c.charCodeAt(0));
+        window.open(URL.createObjectURL(new Blob([bytes], { type: tipo })), '_blank');
+      },
+      error: () => this.mostrarError(null, 'No se pudo abrir el comprobante.')
+    });
+  }
+
 
   verHistorial(compra: Compra): void {
     this.compraSeleccionada = compra;
@@ -373,9 +408,6 @@ export class PagoListComponent implements OnInit {
     this.historial = [];
   }
 
-  // ── Imprimir recibo ─────────────────────────────────────────────
-
-  /** Recibo de toda la compra, con todos sus pagos activos. */
   imprimirCompra(compra: Compra): void {
     this.pagoService.getByCodigoCompra(compra.codigoCompra).subscribe({
       next: (lista: Pago[]) => {
@@ -386,7 +418,6 @@ export class PagoListComponent implements OnInit {
     });
   }
 
-  /** Recibo de un solo pago, desde el historial. */
   imprimirPago(pago: Pago): void {
     if (!this.compraSeleccionada) return;
 
@@ -438,9 +469,6 @@ export class PagoListComponent implements OnInit {
     });
   }
 
-  // ── Anular ──────────────────────────────────────────────────────
-
-  /** Botón "Anular" de la fila: si hay varios pagos, deja elegir en el historial. */
   anularCompra(compra: Compra): void {
     this.pagoService.getByCodigoCompra(compra.codigoCompra).subscribe({
       next: (lista: Pago[]) => {
@@ -514,9 +542,6 @@ export class PagoListComponent implements OnInit {
     });
   }
 
-  // ── Resumen y formato ───────────────────────────────────────────
-
-  /** Texto del tooltip con todos los productos de la compra. */
   detalleProductos(compra: Compra): string {
     return compra.productos.map(p => `${p.cantidad} × ${p.articulo} (${this.moneda(p.subtotal)})`).join('\n');
   }

@@ -1,4 +1,4 @@
-<div class="onu-page sl-page">
+<div class="users-page">
   <div class="page-header">
     <div class="header-left">
       <span class="header-icon"><i class="fas fa-user-friends" aria-hidden="true"></i></span>
@@ -7,29 +7,35 @@
         <span class="header-sub">Gestión de clientes del servicio de ONU</span>
       </div>
     </div>
+    <button type="button" class="btn-nuevo" (click)="nuevo()"><i class="fas fa-plus"></i> Nuevo cliente ONU</button>
   </div>
 
-  <section class="card">
-    <div class="barra-acciones">
-      <button type="button" class="btn-nuevo" (click)="nuevo()"><i class="fas fa-plus-circle"></i> Agregar nuevo</button>
+  <div class="stats-grid">
+    <div class="stat-card s-total">
+      <span class="stat-icon"><i class="fas fa-users"></i></span>
+      <div><p class="stat-val">{{ clientes().length }}</p><p class="stat-lbl">Total clientes</p></div>
+    </div>
+    <div class="stat-card s-4">
+      <span class="stat-icon"><i class="fas fa-file-contract"></i></span>
+      <div><p class="stat-val">{{ conContrato() }}</p><p class="stat-lbl">Con contrato</p></div>
+    </div>
+    <div class="stat-card s-3">
+      <span class="stat-icon"><i class="fas fa-user-tag"></i></span>
+      <div><p class="stat-val">{{ tipos().length }}</p><p class="stat-lbl">Tipos de cliente</p></div>
+    </div>
+  </div>
+
+  <section class="">
+    <div class="bar-filtros">
+      <app-page-size [(size)]="porPagina" [(page)]="pagina" />
+      <div class="search-wrap">
+        <i class="fas fa-search"></i>
+        <input class="search-in" type="text" aria-label="Buscar cliente" [ngModel]="busqueda()" (ngModelChange)="buscar($event)" name="buscar" placeholder="Buscar por nombre, CI, contrato..." />
+      </div>
     </div>
 
-    <div class="filtros">
-      <label class="por-pagina">
-        Mostrar
-        <select aria-label="Registros por página" [ngModel]="porPagina()" (ngModelChange)="cambiarPorPagina($event)" name="porPagina">
-          @for (n of opcionesPagina; track n) { <option [ngValue]="n">{{ n }}</option> }
-        </select>
-        registros por página
-      </label>
-      <label>
-        Buscar
-        <input type="text" aria-label="Buscar cliente" [ngModel]="busqueda()" (ngModelChange)="buscar($event)" name="buscar" placeholder="Nombre, CI, contrato..." />
-      </label>
-    </div>
-
-    <div class="sl-table-wrap">
-      <table class="sl-table">
+    <div class="table-wrap">
+      <table class="usr-table">
         <thead>
         <tr>
           <th>Cod</th><th>Nombre</th><th>CI</th><th>Celular</th><th>N° Contrato</th><th>Dirección</th>
@@ -57,8 +63,9 @@
                 } @else { — }
               </td>
               <td class="acc-cell">
-                <button type="button" class="btn-ic edit" (click)="editar(c)" title="Editar" aria-label="Editar cliente"><i class="fas fa-edit"></i></button>
-                <button type="button" class="btn-ic del" (click)="eliminar(c)" title="Eliminar" aria-label="Eliminar cliente"><i class="fas fa-trash"></i></button>
+                <button type="button" class="accion historial" (click)="abrirHistorial(c)" title="Historial: instalación y mantenimientos" aria-label="Historial del cliente"><i class="fas fa-clock-rotate-left"></i></button>
+                <button type="button" class="accion editar" (click)="editar(c)" title="Editar" aria-label="Editar cliente"><i class="fas fa-pen-to-square"></i></button>
+                <button type="button" class="accion eliminar" (click)="eliminar(c)" title="Eliminar" aria-label="Eliminar cliente"><i class="fas fa-trash"></i></button>
               </td>
             </tr>
           } @empty {
@@ -68,14 +75,7 @@
       </table>
     </div>
 
-    <div class="paginacion">
-      <span>Mostrando {{ desde() }} a {{ hasta() }} de {{ filtrados().length }} registros</span>
-      <div class="pag-botones">
-        <button type="button" (click)="irA(pagina() - 1)" [disabled]="pagina() === 1">Anterior</button>
-        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
-        <button type="button" (click)="irA(pagina() + 1)" [disabled]="pagina() === totalPaginas()">Siguiente</button>
-      </div>
-    </div>
+    <app-pager [(page)]="pagina" [total]="filtrados().length" [size]="porPagina()" />
   </section>
 </div>
 
@@ -164,6 +164,153 @@
         <button type="button" class="btn-registrar" (click)="guardar()" [disabled]="guardando()">
           <i class="fas fa-save"></i> {{ guardando() ? 'Guardando...' : 'Guardar' }}
         </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (histCliente(); as hc) {
+  <div class="modal-fondo" (click)="cerrarHistorial()" (keydown.escape)="cerrarHistorial()">
+    <div class="modal modal-ancho" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="h-titulo">
+      <div class="modal-head">
+        <h3 id="h-titulo">Historial de {{ hc.nombre }}</h3>
+        <button type="button" class="modal-x" (click)="cerrarHistorial()" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body cf-body">
+        <div class="campo">
+          <label for="h-cli">Cliente</label>
+          <select id="h-cli" [ngModel]="'' + hc.id" (ngModelChange)="cambiarCliente($event)" name="h-cli">
+            @for (c of clientes(); track c.id) { <option [value]="'' + c.id">{{ c.nombre }}{{ c.numeroContrato ? ' · Contrato ' + c.numeroContrato : '' }}{{ c.ci ? ' · CI ' + c.ci : '' }}</option> }
+          </select>
+        </div>
+        <div class="ficha">
+          <div><span>CI</span><b>{{ hc.ci || '—' }}</b></div>
+          <div><span>Contrato</span><b>{{ hc.numeroContrato ?? '—' }}</b></div>
+          <div><span>Celular</span><b>{{ hc.celular || '—' }}</b></div>
+          <div><span>ONU actual</span><b>{{ onuActual() ? (onuActual()!.marca + ' ' + onuActual()!.modelo + ' · ' + onuActual()!.serial) : '—' }}</b></div>
+          <div><span>Mantenimientos</span><b>{{ mantenimientos().length }}</b></div>
+        </div>
+        <button type="button" class="btn-sm btn-sec" (click)="editarClienteDesdeHistorial()"><i class="fas fa-pen-to-square"></i> Editar datos del cliente</button>
+
+        <h4 class="seccion"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i> Instalación</h4>
+        @if (cargandoHist()) {
+          <p class="hist-vacio"><i class="fas fa-spinner fa-spin"></i> Cargando...</p>
+        } @else if (instalacion()) {
+          @let ins = instalacion()!;
+          <div class="hist-item hist-ins">
+            <div class="hist-fecha">{{ ins.fecha | date:'dd/MM/yyyy' }}</div>
+            <div class="hist-cuerpo">
+              <b>Instalación del servicio</b>
+              <span>Técnico: {{ ins.tecnico }}@if (ins.barrio) { · Barrio: {{ ins.barrio }} }</span>
+              @if (ins.onuSerie) { <span>ONU: {{ ins.onuMarca }} {{ ins.onuModelo }} · {{ ins.onuSerie }}</span> }
+              @if (ins.detalle) { <p>{{ ins.detalle }}</p> }
+            </div>
+            <button type="button" class="accion editar" (click)="editarServicio(ins)" title="Editar" aria-label="Editar instalación"><i class="fas fa-pen-to-square"></i></button>
+            @if (puedeBorrar) { <button type="button" class="accion eliminar" (click)="eliminarServicio(ins)" title="Eliminar" aria-label="Eliminar instalación"><i class="fas fa-trash"></i></button> }
+          </div>
+        } @else {
+          <p class="hist-vacio">Aún no se registró la instalación de este cliente.</p>
+          @if (formServ() === null) {
+            <button type="button" class="btn-sm" (click)="nuevoServicio('INSTALACION')"><i class="fas fa-plus"></i> Registrar instalación</button>
+          }
+        }
+
+        <h4 class="seccion"><i class="fas fa-wrench" aria-hidden="true"></i> Mantenimientos y cambios de ONU</h4>
+        @for (m of mantenimientos(); track m.id) {
+          <div class="hist-item" [class.hist-cambio]="m.tipo === 'CAMBIO_ONU'">
+            <div class="hist-fecha">{{ m.fecha | date:'dd/MM/yyyy' }}</div>
+            <div class="hist-cuerpo">
+              <b>{{ etiquetaTipo[m.tipo] }}</b>
+              <span>Técnico: {{ m.tecnico }}@if (m.barrio) { · Barrio: {{ m.barrio }} }</span>
+              @if (m.tipo === 'CAMBIO_ONU') {
+                <span>Entra: {{ m.onuMarca }} {{ m.onuModelo }} · {{ m.onuSerie }}@if (m.onuAnteriorSerie) { — Sale: {{ m.onuAnteriorSerie }} }</span>
+              }
+              @if (m.detalle) { <p>{{ m.detalle }}</p> }
+            </div>
+            <button type="button" class="accion editar" (click)="editarServicio(m)" title="Editar" aria-label="Editar actividad"><i class="fas fa-pen-to-square"></i></button>
+            @if (puedeBorrar) { <button type="button" class="accion eliminar" (click)="eliminarServicio(m)" title="Eliminar" aria-label="Eliminar actividad"><i class="fas fa-trash"></i></button> }
+          </div>
+        } @empty {
+          @if (!cargandoHist()) { <p class="hist-vacio">Este cliente no tiene mantenimientos ni cambios de ONU registrados.</p> }
+        }
+        @if (formServ() === null && !cargandoHist()) {
+          <div class="hist-botones hist-izq">
+            <button type="button" class="btn-sm" (click)="nuevoServicio('MANTENIMIENTO')"><i class="fas fa-plus"></i> Agregar mantenimiento</button>
+            <button type="button" class="btn-sm btn-sec" (click)="nuevoServicio('CAMBIO_ONU')"><i class="fas fa-right-left"></i> Cambio de ONU</button>
+          </div>
+        }
+
+        @if (formServ(); as modo) {
+          <div class="hist-form">
+            <h4 class="seccion">{{ editServId ? 'Editar actividad' : (modo === 'INSTALACION' ? 'Registrar instalación' : modo === 'CAMBIO_ONU' ? 'Cambio de ONU' : 'Nuevo mantenimiento') }}</h4>
+            @if (editServId && modo !== 'CAMBIO_ONU') {
+              <div class="campo"><label for="s-tipo">Tipo de actividad</label>
+                <select id="s-tipo" [(ngModel)]="servForm.tipo" name="s-tipo">
+                  @for (t of tiposActividad; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+                </select></div>
+            }
+            <div class="fila-2">
+              <div class="campo"><label for="s-fecha">Fecha <span class="req">*</span></label>
+                <input id="s-fecha" type="date" [(ngModel)]="servForm.fecha" name="s-fecha" [max]="hoy" /></div>
+              <div class="campo"><label for="s-tec">Técnico responsable <span class="req">*</span></label>
+                <input id="s-tec" type="text" list="s-tecnicos" [(ngModel)]="servForm.tecnico" name="s-tec" placeholder="Nombre del técnico" autocomplete="off" />
+                <datalist id="s-tecnicos">@for (t of tecnicos(); track t) { <option [value]="t"></option> }</datalist></div>
+            </div>
+            <div class="campo"><label for="s-barrio">Barrio / lugar</label>
+              <input id="s-barrio" type="text" [(ngModel)]="servForm.barrio" name="s-barrio" placeholder="Barrio o zona donde se realiza" /></div>
+
+            @if (!editServId && (modo === 'CAMBIO_ONU' || modo === 'INSTALACION')) {
+              <h4 class="seccion">{{ modo === 'CAMBIO_ONU' ? 'ONU que se instalará' : 'ONU a instalar (opcional)' }}</h4>
+              <div class="fila-2">
+                <div class="campo"><label for="s-marca">Marca</label>
+                  <select id="s-marca" [(ngModel)]="servForm.marca" (ngModelChange)="alElegirMarca()" name="s-marca">
+                    <option value="">Todas</option>
+                    @for (m of marcas(); track m.id) { <option [value]="m.nombre">{{ m.nombre }}</option> }
+                  </select></div>
+                <div class="campo"><label for="s-modelo">Modelo</label>
+                  <select id="s-modelo" [(ngModel)]="servForm.modelo" (ngModelChange)="alElegirModelo()" name="s-modelo" [disabled]="!servForm.marca">
+                    <option value="">{{ servForm.marca ? 'Todos los de ' + servForm.marca : 'Elige una marca' }}</option>
+                    @for (m of modelosDeMarca(); track m.id) { <option [value]="m.nombre">{{ m.nombre }}</option> }
+                  </select></div>
+              </div>
+              <div class="campo"><label for="s-onu">ONU disponible</label>
+                <select id="s-onu" [(ngModel)]="servForm.onuId" name="s-onu">
+                  <option [ngValue]="null">{{ onusDisponibles().length ? 'Selecciona una ONU' : 'No hay ONUs disponibles con ese filtro' }}</option>
+                  @for (o of onusDisponibles(); track o.id) { <option [ngValue]="o.id">{{ o.marca }} {{ o.modelo }} · {{ o.serial }}</option> }
+                </select></div>
+              @if (modo === 'CAMBIO_ONU') {
+                <div class="campo"><label for="s-ant">ONU que se retira</label>
+                  <select id="s-ant" [(ngModel)]="servForm.onuAnteriorId" name="s-ant">
+                    <option [ngValue]="null">Ninguna / no registrada</option>
+                    @for (o of onusAll(); track o.id) { @if (o.estado === 'Instalado' && o.contrato === hc.numeroContrato) { <option [ngValue]="o.id">{{ o.marca }} {{ o.modelo }} · {{ o.serial }}</option> } }
+                  </select></div>
+                <label class="chk"><input type="checkbox" [(ngModel)]="servForm.defectuosa" name="s-def" /> La ONU retirada está defectuosa (si no, queda «Observada» para revisión)</label>
+              }
+            }
+
+            <div class="campo"><label for="s-det">{{ modo === 'MANTENIMIENTO' || servForm.tipo === 'MANTENIMIENTO' ? 'Trabajo realizado' : modo === 'CAMBIO_ONU' ? 'Motivo del cambio' : 'Observaciones (opcional)' }}
+              @if (modo === 'MANTENIMIENTO') { <span class="req">*</span> }</label>
+              <textarea id="s-det" rows="3" [(ngModel)]="servForm.detalle" name="s-det" maxlength="1000"
+                        placeholder="Ej. cambio de conector, reubicación de ONU, falla de señal..."></textarea></div>
+
+            @if (!editServId && misMateriales().length) {
+              <h4 class="seccion"><i class="fas fa-box-open"></i> Materiales usados (de lo que tienes asignado)</h4>
+              @for (a of misMateriales(); track a.id) {
+                <div class="mat-fila">
+                  <span>{{ a.producto?.articulo }} <small>(tienes {{ a.pendiente }})</small></span>
+                  <input type="number" min="0" [max]="a.pendiente" [(ngModel)]="usoMat[a.id]" [name]="'mat' + a.id" placeholder="0" />
+                </div>
+              }
+            }
+            <div class="hist-botones">
+              <button type="button" class="btn-cerrar" (click)="formServ.set(null)">Cancelar</button>
+              <button type="button" class="btn-registrar" (click)="guardarServicio()" [disabled]="guardandoServ()"><i class="fas fa-save"></i> {{ guardandoServ() ? 'Guardando...' : 'Guardar' }}</button>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-cerrar" (click)="cerrarHistorial()"><i class="fas fa-times-circle"></i> Cerrar</button>
       </div>
     </div>
   </div>

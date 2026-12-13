@@ -1,4 +1,3 @@
-/* Solo lo específico de Cobros; el resto viene de shared/onu-pantalla.css */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
 .stat-card {
   display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: #fff;
@@ -52,7 +51,6 @@ summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 1
   .filtros label, .filtros select { width: 100%; }
 }
 
-/* Específico de Pagos */
 .persona { display: flex; align-items: center; gap: 10px; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .etiqueta-contado { margin-left: 6px; }
@@ -63,7 +61,6 @@ summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 1
 .product-list-fila li { flex-direction: row; justify-content: space-between; gap: 10px; }
 .filtros .resumen { margin-left: auto; }
 
-/* ── Tabla de operaciones (cobros / pagos): mismo estilo en pendientes y gestión ── */
 .tabla-op { border-radius: 14px; }
 .tabla-op .sl-table tbody td { padding: 12px 14px; }
 .tabla-op .sl-table tbody tr:nth-child(even) td { background: transparent; }
@@ -96,7 +93,6 @@ summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 1
 .forma.on { border-color: #1b6f6f; background: #e6f4f4; color: #0f4f4f; box-shadow: 0 0 0 3px rgba(27,111,111,.14); }
 @media (max-width: 520px) { .formas { grid-template-columns: repeat(2, 1fr); } }
 
-/* ═════ Tabla como en el diseño de referencia ═════ */
 .tabla-op { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(15, 23, 42, .08); }
 .tabla-op .sl-table thead th { background: #1b6f6f; padding: 13px 16px; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 700; }
 .tabla-op .sl-table tbody td { padding: 12px 16px; background: #fff; }
@@ -116,3 +112,20 @@ summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 1
   background: #fff; color: #1b6f6f; border: 1.5px solid #1b6f6f; font: inherit; font-size: 13px; font-weight: 700;
 }
 .btn-hist:hover { background: #e6f4f4; }
+
+.tabla-op .sl-table { table-layout: auto; }
+.tabla-op .sl-table th.col-persona, .tabla-op .sl-table td.col-persona { text-align: left; min-width: 230px; }
+.persona { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; text-align: left; }
+.persona-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1 1 auto; }
+.persona-nombre { display: block; max-width: 280px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.persona-sub { display: block; max-width: 280px; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tabla-op { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.tabla-op .sl-table { width: 100%; min-width: 0; table-layout: auto; }
+.tabla-op .sl-table thead th, .tabla-op .sl-table tbody td { padding: 12px 10px; position: static; }
+.tabla-op .sl-table thead th { position: sticky; top: 0; }
+.tabla-op .sl-table th.col-persona, .tabla-op .sl-table td.col-persona { min-width: 150px; }
+.tabla-op .persona-nombre, .tabla-op .persona-sub { max-width: 170px; }
+.tabla-op .fecha, .tabla-op .n-prod { white-space: normal; }
+.tabla-op .acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tabla-op .btn-sm { padding: 6px 10px; font-size: 12px; white-space: nowrap; }

@@ -8,71 +8,57 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ProductService } from '../../products/services/product.service';
 import { UserService } from '../../users/services/user.service';
 import { MovementsService } from '../services/movements.service';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 
 @Component({
   selector: 'app-movements-manager',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    PageSizeComponent,
+    PagerComponent,
+    PaginarPipe
   ],
   templateUrl: './movements-manager.component.html',
   styleUrls: ['../../../shared/onu-pantalla.css', './movements-manager.component.css']
 })
 export class MovementsManagerComponent implements OnInit {
-
   private movSvc = inject(MovementsService);
   private userSvc = inject(UserService);
   private productSvc = inject(ProductService);
   private authService = inject(AuthService);
-
   activeTab = signal<'COMPRA' | 'VENTA'>('COMPRA');
-
   movimientos = signal<any[]>([]);
   filteredMovimientos = signal<any[]>([]);
-
   products = signal<any[]>([]);
-
   loading = signal(false);
-
   users = signal<any[]>([]);
   usuarioActualNombre = signal('Usuario');
-
   searchTerm = '';
-
-  currentPage = signal(1);
-  itemsPerPage = signal(100);
-  totalPages = signal(1);
-
-  Math = Math;
-
+  pagina = signal(1);
+  tamano = signal(10);
   ngOnInit(): void {
     this.cargarUsuarioActual();
     this.loadUsers();
     this.loadProducts();
     this.loadMovimientos();
   }
-
   cargarUsuarioActual(): void {
     const usuario = this.authService.getCurrentUser();
-
     if (!usuario) {
       this.usuarioActualNombre.set('Usuario');
       return;
     }
-
     const nombre = this.obtenerNombreUsuario(usuario);
-
     this.usuarioActualNombre.set(
-      nombre || usuario.email || 'Usuario'
-    );
+      nombre || usuario.email || 'Usuario');
   }
-
   obtenerNombreUsuario(usuario: any): string {
     if (!usuario) {
       return '';
     }
-
     const nombre =
       usuario.name ??
       usuario.nombre ??
@@ -81,7 +67,6 @@ export class MovementsManagerComponent implements OnInit {
       usuario.profile?.name ??
       usuario.profile?.nombre ??
       '';
-
     const apellido =
       usuario.lastName ??
       usuario.apellido ??
@@ -90,66 +75,43 @@ export class MovementsManagerComponent implements OnInit {
       usuario.profile?.lastName ??
       usuario.profile?.apellido ??
       '';
-
     const nombreCompleto =
       `${nombre} ${apellido}`.trim();
 
     if (nombreCompleto) {
       return nombreCompleto;
     }
-
     return (
       usuario.username ??
       usuario.email ??
-      ''
-    );
+      '');
   }
-
   loadUsers(): void {
     this.userSvc.getAll().subscribe({
       next: (data) => {
-        this.users.set(
-          Array.isArray(data)
-            ? data
-            : []
-        );
+        this.users.set(Array.isArray(data) ? data : []);
       },
       error: (error) => {
-        console.error(
-          'Error cargando usuarios:',
-          error
-        );
+        console.error('Error cargando usuarios:', error);
         this.users.set([]);
       }
     });
   }
-
   loadProducts(): void {
     this.productSvc.getAll().subscribe({
       next: (data) => {
-        this.products.set(
-          Array.isArray(data)
-            ? data
-            : []
-        );
+        this.products.set(Array.isArray(data) ? data : []);
       },
-      error: (error) => {
-        console.error(
-          'Error cargando productos:',
-          error
-        );
+      error: (error) => {console.error('Error cargando productos:', error);
         this.products.set([]);
       }
     });
   }
-
   getProductoNombre(
-    movimiento: any
-  ): string {
+    movimiento: any): string {
     if (!movimiento) {
       return '—';
     }
-
     const nombreDirecto =
       movimiento.articulo ||
       movimiento.productoNombre ||
@@ -158,16 +120,9 @@ export class MovementsManagerComponent implements OnInit {
       movimiento.producto?.nombre ||
       movimiento.product?.articulo ||
       movimiento.product?.nombre;
-
-    if (
-      nombreDirecto &&
-      String(nombreDirecto).trim()
-    ) {
-      return String(
-        nombreDirecto
-      ).trim();
+    if (nombreDirecto && String(nombreDirecto).trim()) {
+      return String(nombreDirecto).trim();
     }
-
     const idProducto =
       movimiento.idProducto ??
       movimiento.productoId ??
@@ -176,25 +131,18 @@ export class MovementsManagerComponent implements OnInit {
       movimiento.product?.id ??
       movimiento.producto?.idProducto ??
       movimiento.producto?.id;
-
-    if (
-      idProducto === null ||
-      idProducto === undefined
-    ) {
+    if (idProducto === null || idProducto === undefined) {
       return 'Producto no identificado';
     }
-
     const producto =
       this.products().find(
         (p: any) => {
-
           const idsProducto = [
             p.idProducto,
             p.id,
             p.productId,
             p.product_id
           ];
-
           return idsProducto.some(
             id =>
               id !== null &&
@@ -322,9 +270,7 @@ export class MovementsManagerComponent implements OnInit {
               }
             );
         }
-
-        // Compras: todos los productos con el mismo código van en una sola fila.
-        if (this.activeTab() === 'COMPRA') {
+      if (this.activeTab() === 'COMPRA') {
           movimientos = this.agruparPorCodigo(movimientos);
         }
 
@@ -336,14 +282,7 @@ export class MovementsManagerComponent implements OnInit {
           movimientos
         );
 
-        this.totalPages.set(
-          Math.ceil(
-            movimientos.length /
-            this.itemsPerPage()
-          ) || 1
-        );
-
-        this.currentPage.set(1);
+        this.pagina.set(1);
         this.loading.set(false);
       },
 
@@ -356,7 +295,6 @@ export class MovementsManagerComponent implements OnInit {
 
         this.movimientos.set([]);
         this.filteredMovimientos.set([]);
-        this.totalPages.set(1);
         this.loading.set(false);
 
         Swal.fire({
@@ -379,13 +317,13 @@ export class MovementsManagerComponent implements OnInit {
 
     this.activeTab.set(tipo);
     this.searchTerm = '';
-    this.currentPage.set(1);
+    this.pagina.set(1);
 
     this.loadMovimientos();
   }
 
   onSearchChange(): void {
-    this.currentPage.set(1);
+    this.pagina.set(1);
     this.loadMovimientos();
   }
 
@@ -1116,9 +1054,6 @@ export class MovementsManagerComponent implements OnInit {
       });
   }
 
-  // ── Agrupar compras por código ───────────────────────────────────
-
-  /** Une las líneas con el mismo código en una sola fila (conserva el orden). */
   private agruparPorCodigo(lista: any[]): any[] {
     const grupos = new Map<string, any[]>();
 
@@ -1143,13 +1078,9 @@ export class MovementsManagerComponent implements OnInit {
       };
     });
   }
-
-  /** Productos de una fila (una compra puede tener varios). */
   lineasDe(mov: any): any[] {
     return mov?.__lineas?.length ? mov.__lineas : [mov];
   }
-
-  /** Detalle completo de la compra: todos sus productos. */
   verDetallesCompra(mov: any): void {
     const lineas = this.lineasDe(mov);
     const filas = lineas.map(l => `
@@ -1186,8 +1117,6 @@ export class MovementsManagerComponent implements OnInit {
         </div>`
     });
   }
-
-  /** Anula todos los productos de la compra con una sola confirmación. */
   async anularCompra(mov: any): Promise<void> {
     const activas = this.lineasDe(mov).filter(l =>
       String(l.estadoMovimiento || 'ACTIVO').toUpperCase() !== 'ANULADO');
@@ -1240,136 +1169,5 @@ export class MovementsManagerComponent implements OnInit {
         this.loadMovimientos();
       }
     });
-  }
-
-  getPaginatedMovements(): any[] {
-
-    const start =
-      (
-        this.currentPage() - 1
-      ) *
-      this.itemsPerPage();
-
-    const end =
-      start +
-      this.itemsPerPage();
-
-    return this.filteredMovimientos()
-      .slice(
-        start,
-        end
-      );
-  }
-
-  goToPage(
-    page: number
-  ): void {
-
-    if (
-      page >= 1 &&
-      page <= this.totalPages()
-    ) {
-
-      this.currentPage.set(
-        page
-      );
-    }
-  }
-
-  previousPage(): void {
-
-    if (
-      this.currentPage() > 1
-    ) {
-
-      this.currentPage.set(
-        this.currentPage() - 1
-      );
-    }
-  }
-
-  nextPage(): void {
-
-    if (
-      this.currentPage() <
-      this.totalPages()
-    ) {
-
-      this.currentPage.set(
-        this.currentPage() + 1
-      );
-    }
-  }
-
-  getPageNumbers(): number[] {
-
-    const pages: number[] = [];
-
-    const total =
-      this.totalPages();
-
-    const current =
-      this.currentPage();
-
-    const maxVisible = 5;
-
-    let start =
-      Math.max(
-        1,
-        current -
-        Math.floor(
-          maxVisible / 2
-        )
-      );
-
-    const end =
-      Math.min(
-        total,
-        start +
-        maxVisible -
-        1
-      );
-
-    if (
-      end - start + 1 <
-      maxVisible
-    ) {
-
-      start =
-        Math.max(
-          1,
-          end -
-          maxVisible +
-          1
-        );
-    }
-
-    for (
-      let i = start;
-      i <= end;
-      i++
-    ) {
-
-      pages.push(i);
-    }
-
-    return pages;
-  }
-
-  onItemsPerPageChange(): void {
-
-    this.currentPage.set(1);
-
-    this.totalPages.set(
-
-      Math.ceil(
-
-        this.filteredMovimientos()
-          .length /
-
-        this.itemsPerPage()
-
-      ) || 1
-    );
   }
 }

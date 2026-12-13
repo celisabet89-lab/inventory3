@@ -1,6 +1,4 @@
 <div class="dash-page">
-
-  <!-- ENCABEZADO -->
   <header class="dash-hero">
     <div class="hero-text">
       <span class="hero-fecha">{{ hoy }}</span>
@@ -11,8 +9,6 @@
       <i class="fas fa-rotate" [class.fa-spin]="loading()"></i> Actualizar
     </button>
   </header>
-
-  <!-- KPIs -->
   <section class="kpi-grid" [class.cargando]="loading()">
     @if (loading() && !kpis().length) {
       @for (s of [1,2,3,4,5,6,7,8]; track s) { <div class="kpi-card skeleton"></div> }
@@ -29,8 +25,6 @@
       </a>
     }
   </section>
-
-  <!-- GRÁFICOS -->
   <section class="charts-row">
     <div class="dash-card">
       <div class="card-header">
@@ -63,7 +57,6 @@
     }
   </section>
 
-  <!-- ACTIVIDAD + ACCIONES -->
   <section class="dash-row" [class.sin-actividad]="!permitido('/movimientos/movimientos')">
     @if (permitido('/movimientos/movimientos')) {
       <div class="dash-card">

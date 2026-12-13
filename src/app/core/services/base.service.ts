@@ -34,7 +34,6 @@ export class BaseService<T> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  // Métodos útiles adicionales
   search(params: HttpParams): Observable<T[]> {
     return this.http.get<T[]>(this.apiUrl, { params });
   }

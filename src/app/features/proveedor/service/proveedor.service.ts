@@ -12,7 +12,6 @@ export class ProveedorService {
   private apiUrl = `${environment.apiUrl}/proveedor`;
 
   getAll(): Observable<Proveedor[]> {
-    console.log('📡 Llamando a:', this.apiUrl);
     return this.http.get<Proveedor[]>(this.apiUrl);
   }
 

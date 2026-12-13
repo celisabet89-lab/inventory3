@@ -1,0 +1,153 @@
+<div class="users-page">
+  <header class="page-header">
+    <div class="header-left">
+      <span class="header-icon"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>
+      <div>
+        <h2>Consumo de materiales por usuario</h2>
+        <span class="header-sub">Qué material gastó cada técnico, en qué cliente y si fue instalación o mantenimiento</span>
+      </div>
+    </div>
+    <a routerLink="/reportes" class="btn"><i class="fas fa-arrow-left"></i> Otros reportes</a>
+  </header>
+
+  <section class="filtros" aria-label="Filtros">
+    <label>Usuario / técnico
+      <select [(ngModel)]="tecnicoId" name="tec">
+        <option value="">Todos los usuarios ({{ totalDeTodos() }})</option>
+        @for (t of tecnicos(); track t.id) { <option [ngValue]="t.id">{{ t.nombre }} · {{ t.rol }} — {{ totalDe(t.id) }} usados</option> }
+      </select>
+    </label>
+    <label>Zona / barrio del cliente
+      <select [ngModel]="zonaSel()" (ngModelChange)="zonaSel.set($event)" name="zona">
+        <option value="">Todas las zonas</option>
+        @for (z of zonas(); track z) { <option [value]="z">{{ z }}</option> }
+      </select>
+    </label>
+    <label>Mes <input type="month" [(ngModel)]="mes" name="mes" (change)="alElegirMes()" /></label>
+    <label>Tipo
+      <select [(ngModel)]="tipo" name="tipo" (change)="consultar()">
+        <option value="">Instalación y mantenimiento</option>
+        <option value="INSTALACION">Solo instalaciones</option>
+        <option value="MANTENIMIENTO">Solo mantenimientos</option>
+      </select>
+    </label>
+    <label>Desde <input type="date" [(ngModel)]="desde" name="d" [max]="hasta || null" /></label>
+    <label>Hasta <input type="date" [(ngModel)]="hasta" name="h" [min]="desde || null" /></label>
+    <button type="button" class="btn pri" (click)="consultar()"><i class="fas fa-magnifying-glass"></i> Consultar</button>
+    <button type="button" class="btn" (click)="limpiar()">Limpiar</button>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat-card"><div><strong>{{ totalUnidades() }}</strong><span>Total consumido</span></div></div>
+    <div class="stat-card"><div><strong>{{ totalInstalacion() }}</strong><span>En instalaciones</span></div></div>
+    <div class="stat-card"><div><strong>{{ totalMantenimiento() }}</strong><span>En mantenimientos</span></div></div>
+    <div class="stat-card"><div><strong>{{ porTecnico().length }}</strong><span>Usuarios con consumo</span></div></div>
+  </section>
+
+  <div class="filtros" aria-label="Exportar">
+    <strong>Exportar</strong>
+    <div class="exports">
+      <button type="button" class="btn" [disabled]="tecnicoId === ''" (click)="exportar('EXCEL')" title="Elige un usuario para exportar solo el suyo"><i class="fas fa-file-excel"></i> Usuario elegido · Excel</button>
+      <button type="button" class="btn" [disabled]="tecnicoId === ''" (click)="exportar('PDF')"><i class="fas fa-file-pdf"></i> Usuario elegido · PDF</button>
+      <button type="button" class="btn pri" (click)="exportar('EXCEL', true)"><i class="fas fa-file-excel"></i> General (todos) · Excel</button>
+      <button type="button" class="btn pri" (click)="exportar('PDF', true)"><i class="fas fa-file-pdf"></i> General (todos) · PDF</button>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Vista">
+    <button type="button" class="tab" [class.on]="vista() === 'TECNICO'" (click)="vista.set('TECNICO')">Total por técnico</button>
+    <button type="button" class="tab" [class.on]="vista() === 'CLIENTE'" (click)="vista.set('CLIENTE')">Consumo por cliente</button>
+    <button type="button" class="tab" [class.on]="vista() === 'ZONA'" (click)="vista.set('ZONA')">Por zona</button>
+    <button type="button" class="tab" [class.on]="vista() === 'DETALLE'" (click)="vista.set('DETALLE')">Detalle de cada uso</button>
+  </nav>
+
+  @if (cargando()) {
+    <div class="vacio">Cargando…</div>
+  } @else if (!registros().length) {
+    <div class="vacio bloque">No hay consumo registrado con estos filtros.</div>
+  } @else {
+    @switch (vista()) {
+      @case ('TECNICO') {
+        <div class="bloque scroll">
+          <h3>Total consumido por cada técnico <small>No incluye el detalle por cliente: míralo en «Consumo por cliente»</small></h3>
+          <table class="tabla">
+            <thead><tr><th>Usuario</th><th>Rol</th><th class="n">Total</th><th class="n">Instalación</th><th class="n">Mantenimiento</th><th class="n">Clientes</th><th>Materiales principales</th></tr></thead>
+            <tbody>
+              @for (t of porTecnico(); track t.nombre) {
+                <tr>
+                  <td><strong>{{ t.nombre }}</strong></td><td>{{ t.rol }}</td>
+                  <td class="n"><strong>{{ t.total }}</strong></td>
+                  <td class="n">{{ t.inst }}</td><td class="n">{{ t.mant }}</td><td class="n">{{ t.nClientes }}</td>
+                  <td>@for (m of t.topMateriales; track m[0]) { <span>{{ m[0] }} ({{ m[1] }})@if (!$last) {, }</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="bloque scroll">
+          <h3>Consumo por tipo de usuario</h3>
+          <table class="tabla">
+            <thead><tr><th>Rol</th><th class="n">Usuarios</th><th class="n">Total</th><th class="n">Instalación</th><th class="n">Mantenimiento</th></tr></thead>
+            <tbody>@for (r of porRol(); track r.rol) { <tr><td><strong>{{ r.rol }}</strong></td><td class="n">{{ r.nUsuarios }}</td><td class="n">{{ r.total }}</td><td class="n">{{ r.inst }}</td><td class="n">{{ r.mant }}</td></tr> }</tbody>
+          </table>
+        </div>
+      }
+      @case ('ZONA') {
+        @for (z of porZona(); track z.zona) {
+          <div class="bloque scroll">
+            <h3>{{ z.zona }} <small>{{ z.nClientes }} clientes · Total {{ z.total }}</small></h3>
+            <table class="tabla">
+              <thead><tr><th>Cliente</th><th>Material</th><th class="n">Cantidad</th></tr></thead>
+              <tbody>@for (f of z.filas; track f.cliente + f.material) { <tr><td>{{ f.cliente }}</td><td>{{ f.material }}</td><td class="n"><strong>{{ f.cantidad }}</strong></td></tr> }</tbody>
+            </table>
+          </div>
+        }
+      }
+      @case ('CLIENTE') {
+        <div class="filtros">
+          <label>Cliente
+            <select [ngModel]="clienteSel()" (ngModelChange)="clienteSel.set($event)" name="cli">
+              <option value="">Todos los clientes</option>
+              @for (c of porCliente(); track c.cliente) { <option [value]="c.cliente">{{ c.cliente }}</option> }
+            </select>
+          </label>
+          <div class="exports">
+            <button type="button" class="btn" (click)="exportarResumen('EXCEL')"><i class="fas fa-file-excel"></i> Por cliente · Excel</button>
+            <button type="button" class="btn" (click)="exportarResumen('PDF')"><i class="fas fa-file-pdf"></i> Por cliente · PDF</button>
+          </div>
+        </div>
+        @for (c of clientesVisibles(); track c.cliente) {
+          <div class="bloque scroll">
+            <h3>{{ c.cliente }} <small>@if (c.ci) {CI {{ c.ci }} · }@if (c.contrato) {Contrato {{ c.contrato }} · }Total {{ c.total }}</small></h3>
+            <table class="tabla">
+              <thead><tr><th>Técnico</th><th>Material</th><th class="n">Instalación</th><th class="n">Mantenimiento</th><th class="n">Total</th></tr></thead>
+              <tbody>
+                @for (f of c.filas; track f.tecnico + f.material) {
+                  <tr><td>{{ f.tecnico }}</td><td>{{ f.material }}</td><td class="n">{{ f.inst }}</td><td class="n">{{ f.mant }}</td><td class="n"><strong>{{ f.cantidad }}</strong></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+      @default {
+        <div class="bloque scroll">
+          <h3>Detalle de materiales usados <small>{{ registros().length }} registros</small></h3>
+          <table class="tabla">
+            <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Rol</th><th>Material</th><th class="n">Cant.</th><th>Tipo</th><th>Cliente</th><th>Zona</th><th>CI</th><th>Contrato</th><th>Detalle</th></tr></thead>
+            <tbody>
+              @for (r of registros(); track r.id) {
+                <tr>
+                  <td>{{ r.fechaHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ r.tecnicoNombre }}</td><td>{{ rolDe(r) }}</td><td>{{ nombreProducto(r) }}</td>
+                  <td class="n"><strong>{{ r.cantidad }}</strong></td>
+                  <td><span class="pill" [class.inst]="r.tipo === 'INSTALACION'" [class.mant]="r.tipo === 'MANTENIMIENTO'">{{ etiquetaTipo(r.tipo) }}</span></td>
+                  <td>{{ r.clienteNombre }}</td><td>{{ zonaDe(r) }}</td><td>{{ r.clienteCi }}</td><td>{{ contrato(r) }}</td><td>{{ r.detalle }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</div>

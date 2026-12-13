@@ -1,22 +1,27 @@
-<div class="sl-page">
+<div class="users-page">
   <div class="page-header">
     <div class="header-left">
-      <span class="header-icon"><i class="fas fa-toolbox"></i></span>
+      <i class="fas fa-toolbox header-icon"></i>
       <div>
         <h2>{{ esTecnico ? 'Mis materiales' : 'Materiales para técnicos' }}</h2>
         <span class="header-sub">{{ esTecnico ? 'Material que te entregaron para tus instalaciones' : 'Entrega material a los técnicos y controla lo que usan o devuelven' }}</span>
       </div>
     </div>
-    @if (!esTecnico) {
-      <button type="button" class="btn-nuevo" (click)="nueva()"><i class="fas fa-plus"></i> Entregar material</button>
-    }
+    <div class="acc-btns">
+      <button type="button" class="btn-sm" (click)="abrirHistorial()"><i class="fas fa-clock-rotate-left"></i> Historial de uso</button>
+      <button type="button" class="btn-sm" (click)="abrirDevoluciones()"><i class="fas fa-rotate-left"></i> Devoluciones @if (pendientesDev()) { <b>({{ pendientesDev() }} por validar)</b> }</button>
+      @if (!esTecnico) {
+        <button type="button" class="btn-nuevo" (click)="nueva()"><i class="fas fa-plus"></i> Entregar material</button>
+      }
+    </div>
   </div>
 
-  <div class="kpis">
-    <div class="kpi"><i class="fas fa-clipboard-list"></i><div><b>{{ resumen().entregas }}</b><span>Entregas</span></div></div>
-    <div class="kpi"><i class="fas fa-hand-holding"></i><div><b>{{ resumen().enManos }}</b><span>En manos del técnico</span></div></div>
-    <div class="kpi"><i class="fas fa-screwdriver-wrench"></i><div><b>{{ resumen().usado }}</b><span>Usado en instalaciones</span></div></div>
-    <div class="kpi"><i class="fas fa-rotate-left"></i><div><b>{{ resumen().devuelto }}</b><span>Devuelto al almacén</span></div></div>
+  <div class="stats-grid stats-5">
+    <div class="stat-card s-total"><i class="fas fa-clipboard-list stat-icon"></i><div><p class="stat-val">{{ resumen().entregas }}</p><p class="stat-lbl">Entregas</p></div></div>
+    <div class="stat-card s-admin"><i class="fas fa-hand-holding stat-icon"></i><div><p class="stat-val">{{ resumen().enManos }}</p><p class="stat-lbl">En manos del técnico</p></div></div>
+    <div class="stat-card s-tec"><i class="fas fa-screwdriver-wrench stat-icon"></i><div><p class="stat-val">{{ resumen().usado }}</p><p class="stat-lbl">Usado en instalaciones</p></div></div>
+    <div class="stat-card s-enc"><i class="fas fa-rotate-left stat-icon"></i><div><p class="stat-val">{{ resumen().devuelto }}</p><p class="stat-lbl">Devuelto al almacén</p></div></div>
+    <div class="stat-card s-total"><i class="fas fa-hourglass-half stat-icon"></i><div><p class="stat-val">{{ sinConfirmar() }}</p><p class="stat-lbl">Sin confirmar</p></div></div>
   </div>
 
   @if (formAbierto()) {
@@ -27,46 +32,45 @@
           <button type="button" class="modal-x" aria-label="Cerrar" (click)="cancelar()">×</button>
         </div>
         <div class="modal-body">
-          <div class="fila-2">
-            <div class="campo">
-              <label for="mt-tec">Técnico <span class="req">*</span></label>
-              <select id="mt-tec" [(ngModel)]="form.tecnicoId" name="mt-tec">
-                <option [ngValue]="0">Selecciona un técnico</option>
-                @for (t of tecnicos(); track t.id) { <option [ngValue]="t.id">{{ t.nombre }}</option> }
-              </select>
-              @if (!tecnicos().length) { <div class="stock-hint">No hay usuarios con cargo Técnico.</div> }
-            </div>
-            <div class="campo">
-              <label for="mt-dest">Trabajo / destino</label>
-              <input id="mt-dest" type="text" [(ngModel)]="form.destino" name="mt-dest" placeholder="Ej: Instalaciones zona norte" />
-            </div>
+          <div class="campo">
+            <label for="mt-tec">Técnico <span class="req">*</span></label>
+            <select id="mt-tec" [(ngModel)]="form.tecnicoId" name="mt-tec">
+              <option [ngValue]="0">Selecciona un técnico</option>
+              @for (t of tecnicos(); track t.id) { <option [ngValue]="t.id">{{ t.nombre }}</option> }
+            </select>
+            @if (!tecnicos().length) { <div class="stock-hint">No hay usuarios con cargo Técnico.</div> }
           </div>
 
-          <div class="campo escaner">
-            <label for="mt-scan"><i class="fas fa-barcode"></i> Escanear código de barras</label>
-            <input id="mt-scan" type="text" autocomplete="off" [ngModel]="codigoEscaneado()" (ngModelChange)="codigoEscaneado.set($event)"
-                   (keydown.enter)="escanear(); $event.preventDefault()" name="mt-scan" placeholder="Pasa el lector por el código y se agrega solo (Enter)" />
+          <div class="campo mat-buscar">
+            <label for="mt-bmat">Buscar material <span class="req">*</span></label>
+            <div class="mat-search"><i class="fas fa-search" aria-hidden="true"></i>
+              <input id="mt-bmat" type="text" autocomplete="off" [ngModel]="busquedaMat()" (ngModelChange)="busquedaMat.set($event); nuevoMaterial.productoId = 0" name="mt-bmat" placeholder="Escribe el nombre del material..." />
+            </div>
           </div>
-
-          <div class="mat-agregar">
-            <div class="campo mat-buscar">
-              <label for="mt-bmat">Buscar material</label>
-              <input id="mt-bmat" type="text" [ngModel]="busquedaMat()" (ngModelChange)="busquedaMat.set($event)" name="mt-bmat" placeholder="Filtra la lista..." />
-            </div>
-            <div class="campo mat-sel">
-              <label for="mt-mat">Material <span class="req">*</span></label>
-              <select id="mt-mat" [(ngModel)]="nuevoMaterial.productoId" name="mt-mat">
-                <option [ngValue]="0">Selecciona un material</option>
-                @for (m of disponibles(); track m.idProducto) { <option [ngValue]="m.idProducto">{{ m.articulo }} ({{ m.unidad }} disp.)</option> }
-              </select>
-            </div>
-            <div class="campo mat-cant">
-              <label for="mt-cant">Cantidad</label>
-              <input id="mt-cant" type="number" min="1" [max]="materialElegido()?.unidad ?? 1" [(ngModel)]="nuevoMaterial.cantidad" name="mt-cant" />
-            </div>
-            <button type="button" class="btn-registrar mat-btn" (click)="agregarLinea()"><i class="fas fa-plus"></i> Agregar</button>
+          <div class="mat-lista" role="listbox" aria-label="Materiales disponibles">
+            @for (m of sugeridos(); track m.idProducto) {
+              <button type="button" class="mat-opcion" role="option" [class.sel]="nuevoMaterial.productoId === m.idProducto"
+                      [attr.aria-selected]="nuevoMaterial.productoId === m.idProducto" (click)="elegirMaterial(m)">
+                <span class="mat-op-nombre">{{ m.articulo }}@if (m.descripcion) { <small>{{ m.descripcion }}</small> }</span>
+                <span class="mat-op-stock" [class.stock-rojo]="(m.unidad ?? 0) <= 0">{{ m.unidad }} disp.</span>
+              </button>
+            } @empty {
+              <div class="carrito-vacio">{{ busquedaMat().trim() ? 'No hay materiales con ese nombre.' : 'No hay materiales disponibles.' }}</div>
+            }
+            @if (disponibles().length > sugeridos().length) {
+              <div class="mat-mas">Mostrando {{ sugeridos().length }} de {{ disponibles().length }}. Escribe para buscar un material concreto.</div>
+            }
           </div>
-          @if (materialElegido(); as m) { <div class="stock-hint">Stock disponible de {{ m.articulo }}: <b>{{ m.unidad }}</b></div> }
+          @if (materialElegido(); as m) {
+            <div class="mat-agregar">
+              <div class="mat-elegido"><i class="fas fa-circle-check"></i> <b>{{ m.articulo }}</b><small [class.stock-rojo]="(m.unidad ?? 0) <= 0">Almacén principal: {{ m.unidad }} disp.</small></div>
+              <div class="campo mat-cant">
+                <label for="mt-cant">Cantidad</label>
+                <input id="mt-cant" type="number" min="1" [max]="m.unidad ?? 1" [(ngModel)]="nuevoMaterial.cantidad" name="mt-cant" (keydown.enter)="agregarLinea(); $event.preventDefault()" />
+              </div>
+              <button type="button" class="btn-registrar mat-btn" (click)="agregarLinea()"><i class="fas fa-plus"></i> Agregar</button>
+            </div>
+          }
 
           <div class="carrito">
             <div class="carrito-head">
@@ -76,16 +80,16 @@
             @for (l of lineasDetalle(); track l.productoId) {
               <div class="carrito-fila">
                 <div class="prod-cell">
-                  @if (l.foto) { <img [src]="l.foto" alt="" /> } @else { <span class="sin-foto"><i class="fas fa-box"></i></span> }
-                  <span>{{ l.articulo }}<small class="mini"> · {{ l.stock }} disp.</small></span>
+
+                  <span>{{ l.articulo }}<small class="mini" [class.stock-rojo]="l.stock <= 0 || l.cantidad > l.stock"> · {{ l.stock }} disp.</small></span>
                 </div>
                 <input type="number" min="1" [max]="l.stock" class="cant-in" [attr.aria-label]="'Cantidad de ' + l.articulo"
                        [ngModel]="l.cantidad" (ngModelChange)="cambiarCantidad(l.productoId, $event)" [name]="'mt-l-' + l.productoId"
                        [class.invalida]="!l.cantidad || l.cantidad <= 0 || l.cantidad > l.stock" />
-                <button type="button" class="btn-ic del" title="Quitar" aria-label="Quitar material" (click)="quitarLinea(l.productoId)"><i class="fas fa-xmark"></i></button>
+                <button type="button" class="accion anular" title="Quitar" aria-label="Quitar material" (click)="quitarLinea(l.productoId)"><i class="fas fa-ban"></i></button>
               </div>
             } @empty {
-              <div class="carrito-vacio">Aún no agregaste materiales. Elige uno y pulsa «Agregar».</div>
+              <div class="carrito-vacio">Aún no agregaste materiales. Busca uno, elígelo y pulsa «Agregar».</div>
             }
           </div>
 
@@ -102,10 +106,10 @@
                 <div class="prod-cell"><span class="sin-foto"><i class="fas fa-tower-broadcast"></i></span>
                   <span>{{ o.marca }} {{ o.modelo }}<small class="mini"> · S/N {{ o.serial }} · {{ o.mac }}</small></span></div>
                 <span></span>
-                <button type="button" class="btn-ic del" title="Quitar" aria-label="Quitar ONU" (click)="quitarOnu(o)"><i class="fas fa-xmark"></i></button>
+                <button type="button" class="accion anular" title="Quitar" aria-label="Quitar ONU" (click)="quitarOnu(o)"><i class="fas fa-ban"></i></button>
               </div>
             } @empty {
-              <div class="carrito-vacio">Opcional: escanea una ONU o elígela de la lista de disponibles.</div>
+              <div class="carrito-vacio">Opcional: elige las ONU de la lista de disponibles.</div>
             }
           </div>
 
@@ -120,13 +124,103 @@
     </div>
   }
 
-  @if (scannerAbierto()) {
-    <div class="modal-fondo" (click)="cerrarCamara()" style="z-index:1200">
-      <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-        <div class="modal-head"><h3><i class="fas fa-camera"></i> Escaneando ONU</h3>
-          <button type="button" class="modal-x" aria-label="Cerrar" (click)="cerrarCamara()">×</button></div>
-        <div class="modal-body"><video #videoEl class="scan-video" playsinline muted></video>
-          <div class="mini" style="margin-top:6px">Apunta al código de barras o QR de la ONU.</div></div>
+
+  @if (usoAbierto(); as u) {
+    <div class="modal-fondo" (click)="cerrarUso()">
+      <div class="modal modal-ancho" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3><i class="fas fa-screwdriver-wrench"></i> Registrar uso de material</h3>
+          <button type="button" class="modal-x" aria-label="Cerrar" (click)="cerrarUso()">×</button></div>
+        <div class="modal-body">
+          <p class="mini" style="margin:0 0 10px"><b>{{ u.producto?.articulo }}</b> · en poder del técnico: <b>{{ u.pendiente }}</b></p>
+          <div class="campo"><label>Tipo de trabajo <span class="req">*</span></label>
+            <div class="acc-btns">
+              <button type="button" class="btn-sm" [class.btn-registrar]="usoForm.tipo === 'INSTALACION'" (click)="usoForm.tipo = 'INSTALACION'"><i class="fas fa-plug"></i> Instalación</button>
+              <button type="button" class="btn-sm" [class.btn-registrar]="usoForm.tipo === 'MANTENIMIENTO'" (click)="usoForm.tipo = 'MANTENIMIENTO'"><i class="fas fa-wrench"></i> Mantenimiento</button>
+            </div></div>
+          <div class="campo"><label>Cliente <span class="req">*</span></label>
+            <app-buscar-cliente (elegido)="usoCliente.set($event)"></app-buscar-cliente></div>
+          @if (usoCliente(); as c) {
+            <div class="ficha"><div><span>Cliente</span><b>{{ c.nombre }}</b></div><div><span>CI</span><b>{{ c.ci || '—' }}</b></div>
+              <div><span>Contrato</span><b>{{ c.numeroContrato ?? '—' }}</b></div><div><span>Celular</span><b>{{ c.celular || '—' }}</b></div>
+              <div class="ancho"><span>Dirección</span><b>{{ c.direccion || '—' }}</b></div></div>
+          }
+          <div class="campo"><label for="us-cant">Cantidad usada <span class="req">*</span></label>
+            <input id="us-cant" type="number" min="1" [max]="u.pendiente" [(ngModel)]="usoForm.cantidad" name="us-cant" /></div>
+          <div class="campo"><label for="us-det">Detalle (opcional)</label>
+            <input id="us-det" type="text" [(ngModel)]="usoForm.detalle" name="us-det" placeholder="Ej: cambio de conector, 30 m de cable..." /></div>
+          <p class="mini">Fecha y hora: {{ ahora() | date:'dd/MM/yyyy HH:mm' }} (se registra al guardar)</p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-cerrar" (click)="cerrarUso()">Cancelar</button>
+          <button type="button" class="btn-registrar" (click)="guardarUso()" [disabled]="guardando()"><i class="fas fa-check"></i> {{ guardando() ? 'Guardando...' : 'Registrar uso' }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (devolucionesAbierto()) {
+    <div class="modal-fondo" (click)="devolucionesAbierto.set(false)">
+      <div class="modal modal-ancho" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3><i class="fas fa-rotate-left"></i> Devoluciones de material</h3>
+          <button type="button" class="modal-x" aria-label="Cerrar" (click)="devolucionesAbierto.set(false)">×</button></div>
+        <div class="modal-body">
+          <p class="mini" style="margin:0 0 8px">El stock del almacén principal solo aumenta cuando una devolución se <b>valida</b> (recepción física confirmada).</p>
+          <select class="f-sel" aria-label="Estado" [ngModel]="filtroDev()" (ngModelChange)="filtroDev.set($event)" name="dev-f">
+            <option value="PENDIENTE">Por validar</option><option value="">Todas</option></select>
+          <div class="sl-table-wrap"><table class="sl-table sl-table--sm">
+            <thead><tr><th>Fecha</th><th>Devuelto por</th><th>Material</th><th class="num">Cant.</th><th>Estado</th><th>Validó</th><th></th></tr></thead>
+            <tbody>
+              @for (d of devolucionesVista(); track d.id) {
+                <tr>
+                  <td>{{ d.fechaDevolucion | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ d.devueltoPor || d.tecnicoNombre }}</td>
+                  <td>{{ d.producto }}@if (d.motivo) { <div class="mini">{{ d.motivo }}</div> }</td>
+                  <td class="num">{{ d.cantidad }}</td>
+                  <td><span [class]="'badge ' + (d.estado === 'CONFIRMADA' ? 'badge-info' : d.estado === 'RECHAZADA' ? 'badge-secondary' : 'badge-warning')">{{ d.estado === 'CONFIRMADA' ? 'Validada' : d.estado === 'RECHAZADA' ? 'Rechazada' : 'Por validar' }}</span></td>
+                  <td>{{ d.validadoPor || '—' }}@if (d.fechaValidacion) { <div class="mini">{{ d.fechaValidacion | date:'dd/MM HH:mm' }}</div> }</td>
+                  <td>@if (!esTecnico && d.estado === 'PENDIENTE') {
+                    <button type="button" class="accion accion-ok" title="Confirmar recepción" aria-label="Confirmar recepción" (click)="validarDev(d)"><i class="fas fa-check"></i></button>
+                    <button type="button" class="accion anular" title="Rechazar" aria-label="Rechazar" (click)="rechazarDev(d)"><i class="fas fa-ban"></i></button> }</td>
+                </tr>
+              } @empty { <tr><td colspan="7" class="vacio-fila">Sin devoluciones</td></tr> }
+            </tbody></table></div>
+        </div>
+        <div class="modal-foot"><button type="button" class="btn-cerrar" (click)="devolucionesAbierto.set(false)">Cerrar</button></div>
+      </div>
+    </div>
+  }
+
+  @if (historialAbierto()) {
+    <div class="modal-fondo" (click)="historialAbierto.set(false)">
+      <div class="modal modal-ancho" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3><i class="fas fa-clock-rotate-left"></i> Historial de material usado</h3>
+          <button type="button" class="modal-x" aria-label="Cerrar" (click)="historialAbierto.set(false)">×</button></div>
+        <div class="modal-body">
+          <div class="bar-filtros">
+            @if (!esTecnico) {
+              <select class="f-sel" aria-label="Técnico" [ngModel]="usoTecnico()" (ngModelChange)="cambiarTecnicoUso($event)" name="hu-t">
+                <option value="">Todos los técnicos</option>
+                @for (t of tecnicos(); track t.id) { <option [ngValue]="t.id">{{ t.nombre }}</option> }
+              </select>
+            }
+            <select class="f-sel" aria-label="Tipo" [ngModel]="usoTipo()" (ngModelChange)="usoTipo.set($event)" name="hu-tipo">
+              <option value="">Instalación y mantenimiento</option><option value="INSTALACION">Instalaciones</option><option value="MANTENIMIENTO">Mantenimientos</option></select>
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" class="search-in" aria-label="Buscar" [ngModel]="usoTexto()" (ngModelChange)="usoTexto.set($event)" name="hu-q" placeholder="Cliente, CI, contrato o material..." /></div>
+          </div>
+          <p class="mini">{{ usosVista().length }} registro(s) · {{ usoTotal() }} unidades usadas</p>
+          <div class="sl-table-wrap"><table class="sl-table sl-table--sm">
+            <thead><tr><th>Fecha y hora</th><th>Técnico</th><th>Tipo</th><th>Cliente</th><th>Material</th><th class="num">Cant.</th></tr></thead>
+            <tbody>
+              @for (u of usosVista(); track u.id) {
+                <tr><td>{{ u.fechaHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ u.tecnicoNombre }}</td>
+                  <td><span [class]="'badge ' + (u.tipo === 'INSTALACION' ? 'badge-info' : 'badge-warning')">{{ u.tipo === 'INSTALACION' ? 'Instalación' : 'Mantenimiento' }}</span></td>
+                  <td>{{ u.clienteNombre }}<div class="mini">CI {{ u.clienteCi || '—' }} · Contrato {{ u.numeroContrato ?? '—' }}</div></td>
+                  <td>{{ u.producto?.articulo }}@if (u.detalle) { <div class="mini">{{ u.detalle }}</div> }</td>
+                  <td class="num">{{ u.cantidad }}</td></tr>
+              } @empty { <tr><td colspan="6" class="vacio-fila">Sin registros</td></tr> }
+            </tbody></table></div>
+        </div>
+        <div class="modal-foot"><button type="button" class="btn-cerrar" (click)="historialAbierto.set(false)">Cerrar</button></div>
       </div>
     </div>
   }
@@ -139,19 +233,6 @@
           <button type="button" class="modal-x" aria-label="Cerrar" (click)="cerrarSelectorOnu()">×</button>
         </div>
         <div class="modal-body">
-          <div class="campo">
-            <label><i class="fas fa-network-wired"></i> Dirección MAC (escribe, pega o escanea)</label>
-            <div class="mac-fila" style="padding:0">
-              <div class="mac-input-container">
-                @for (i of macIdx; track i) {
-                  <input type="text" maxlength="12" class="mac-part mt-mac-part" autocomplete="off" [attr.aria-label]="'Bloque ' + (i + 1) + ' de la MAC'"
-                         [value]="macValor(i)" (input)="alEscribirMac($event, i)" (paste)="alPegarMac($event)" />
-                  @if (i < 5) { <span class="mac-separator">:</span> }
-                }
-              </div>
-              <button type="button" class="btn-scanner" (click)="abrirCamara()" title="Escanear con la cámara" aria-label="Escanear con la cámara"><i class="fas fa-camera"></i></button>
-            </div>
-          </div>
           <div class="campo">
             <input type="text" aria-label="Buscar ONU" [ngModel]="busquedaOnu()" (ngModelChange)="busquedaOnu.set($event)" name="mt-bonu" placeholder="Buscar por serial, MAC, marca o modelo..." />
           </div>
@@ -179,16 +260,17 @@
     </div>
   }
 
-  <div class="barra">
-    <input type="text" aria-label="Buscar" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="mt-buscar" placeholder="Buscar técnico, material o destino..." />
-    <select aria-label="Estado" [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)" name="mt-estado">
+  <div class="bar-filtros">
+    <app-page-size [(size)]="tamano" [(page)]="pagina"></app-page-size>
+    <div class="search-wrap"><i class="fas fa-search"></i><input type="text" aria-label="Buscar" class="search-in" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event); pagina.set(1)" name="mt-buscar" placeholder="Buscar técnico o material..." /></div>
+    <select aria-label="Estado" class="f-sel" [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event); pagina.set(1)" name="mt-estado">
       <option value="">Todos los estados</option>
       <option value="ASIGNADO">Entregado</option>
       <option value="PARCIAL">En uso</option>
       <option value="CERRADO">Cerrado</option>
     </select>
     @if (!esTecnico) {
-      <select aria-label="Técnico" [ngModel]="filtroTecnico()" (ngModelChange)="filtroTecnico.set($event)" name="mt-ftec">
+      <select aria-label="Técnico" class="f-sel" [ngModel]="filtroTecnico()" (ngModelChange)="filtroTecnico.set($event); pagina.set(1)" name="mt-ftec">
         <option value="">Todos los técnicos</option>
         @for (t of tecnicos(); track t.id) { <option [ngValue]="t.id">{{ t.nombre }}</option> }
       </select>
@@ -196,9 +278,9 @@
   </div>
 
   @if (cargando()) {
-    <div class="vacio-grande"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
+    <div class="table-wrap"><div class="empty-st"><i class="fas fa-spinner fa-spin"></i> Cargando...</div></div>
   } @else {
-    <div class="sl-table-wrap">
+    <div class="sl-table-wrap tabla-op">
       <table class="sl-table">
         <thead>
         <tr>
@@ -211,57 +293,62 @@
           <th class="num">En su poder</th>
           <th>Destino</th>
           <th>Estado</th>
-          <th>Acciones</th>
+          <th>Opciones</th>
         </tr>
         </thead>
-        <tbody>
-          @for (g of grupos(); track g.clave) {
-            <tr>
-              <td>{{ g.items[0].fecha | date:'dd/MM/yyyy HH:mm' }}<div class="mini">por {{ g.items[0].asignadoPor || '—' }}@if (g.items[0].cargoAsignador) { ({{ g.items[0].cargoAsignador }}) }</div></td>
-              @if (!esTecnico) { <td><b>{{ g.items[0].tecnicoNombre }}</b></td> }
-              <td>
-                @for (a of g.items; track a.id) {
-                  <div class="sub prod-cell">
-                    @if (a.producto?.foto) { <img [src]="a.producto?.foto" alt="" /> } @else { <span class="sin-foto"><i class="fas fa-box"></i></span> }
+        @for (g of grupos() | paginar:pagina():tamano(); track g.clave) {
+          <tbody class="grupo">
+            @for (a of g.items; track a.id; let primero = $first) {
+              <tr>
+                @if (primero) {
+                  <td class="celda-grupo" [attr.rowspan]="g.items.length">
+                    <b>{{ g.items[0].fecha | date:'dd/MM/yyyy' }}</b>
+                    <div class="mini">{{ g.items[0].fecha | date:'HH:mm' }}</div>
+                    <div class="mini">por {{ g.items[0].asignadoPor || '—' }}@if (g.items[0].cargoAsignador) { ({{ g.items[0].cargoAsignador }}) }</div>
+                  </td>
+                  @if (!esTecnico) { <td class="celda-grupo" [attr.rowspan]="g.items.length"><b>{{ g.items[0].tecnicoNombre }}</b></td> }
+                }
+                <td>
+                  <div class="prod-cell">
                     <span>{{ a.producto?.articulo }}</span>
                   </div>
+                </td>
+                <td class="num">{{ a.cantidad }}</td>
+                <td class="num">{{ a.cantidadUsada }}</td>
+                <td class="num">{{ a.cantidadDevuelta }}@if (a.cantidadPorValidar) { <div class="mini" style="color:#b45309">+{{ a.cantidadPorValidar }} por validar</div> }</td>
+                <td class="num"><b [class.pendiente-alto]="a.pendiente > 0">{{ a.pendiente }}</b></td>
+                @if (primero) {
+                  <td class="celda-grupo" [attr.rowspan]="g.items.length">{{ g.items[0].destino || '—' }}</td>
                 }
-              </td>
-              <td class="num">@for (a of g.items; track a.id) { <div class="sub num">{{ a.cantidad }}</div> }</td>
-              <td class="num">@for (a of g.items; track a.id) { <div class="sub num">{{ a.cantidadUsada }}</div> }</td>
-              <td class="num">@for (a of g.items; track a.id) { <div class="sub num">{{ a.cantidadDevuelta }}</div> }</td>
-              <td class="num">@for (a of g.items; track a.id) { <div class="sub num"><b>{{ a.pendiente }}</b></div> }</td>
-              <td>{{ g.items[0].destino || '—' }}</td>
-              <td>
-                @for (a of g.items; track a.id) {
-                  <div class="sub"><span class="badge" [class]="'badge ' + claseEstado(a.estado)">{{ etiqueta(a.estado) }}</span>
-                    <span class="mini">{{ a.fechaConfirmacion ? 'Recibido ' + (a.fechaConfirmacion | date:'dd/MM HH:mm') : 'Sin confirmar' }}</span></div>
-                }
-              </td>
-              <td class="acc-cell">
-                @for (a of g.items; track a.id) {
-                  <div class="sub">
-                    <button type="button" class="btn-ic ver" title="Ver bitácora" aria-label="Ver bitácora" (click)="ver(a)"><i class="fas fa-eye"></i></button>
-                    <button type="button" class="btn-ic edit" title="Imprimir acta de entrega" aria-label="Imprimir acta de entrega" (click)="imprimirActa(a)"><i class="fas fa-print"></i></button>
+                <td>
+                  <span [class]="'badge ' + claseEstado(a.estado)">{{ etiqueta(a.estado) }}</span>
+                  <div class="mini">{{ a.fechaConfirmacion ? 'Recibido ' + (a.fechaConfirmacion | date:'dd/MM HH:mm') : 'Sin confirmar' }}</div>
+                </td>
+                <td class="acc-cell">
+                  <div class="acc-btns">
+                    <button type="button" class="accion ver" title="Ver bitácora" aria-label="Ver bitácora" (click)="ver(a)"><i class="fas fa-eye"></i></button>
+                    <button type="button" class="accion imprimir" title="Imprimir acta de entrega" aria-label="Imprimir acta de entrega" (click)="imprimirActa(a)"><i class="fas fa-print"></i></button>
                     @if (puedeConfirmar(a)) {
-                      <button type="button" class="btn-ic edit" title="Confirmar recepción" aria-label="Confirmar recepción" (click)="confirmar(a)"><i class="fas fa-check"></i></button>
+                      <button type="button" class="accion accion-ok" title="Confirmar recepción" aria-label="Confirmar recepción" (click)="confirmar(a)"><i class="fas fa-check"></i></button>
                     }
                     @if (a.pendiente > 0) {
-                      <button type="button" class="btn-ic edit" title="Registrar uso" aria-label="Registrar uso" (click)="registrar(a, 'uso')"><i class="fas fa-screwdriver-wrench"></i></button>
-                      <button type="button" class="btn-ic ver" title="Devolver al almacén" aria-label="Devolver al almacén" (click)="registrar(a, 'devolver')"><i class="fas fa-rotate-left"></i></button>
+                      <button type="button" class="accion extra" title="Registrar uso" aria-label="Registrar uso" (click)="abrirUso(a)"><i class="fas fa-screwdriver-wrench"></i></button>
+                      <button type="button" class="accion extra" title="Devolver al almacén" aria-label="Devolver al almacén" (click)="devolver(a)"><i class="fas fa-rotate-left"></i></button>
                     }
                     @if (puedeAnular(a)) {
-                      <button type="button" class="btn-ic del" title="Anular entrega" aria-label="Anular entrega" (click)="anular(a)"><i class="fas fa-ban"></i></button>
+                      <button type="button" class="accion anular" title="Anular entrega" aria-label="Anular entrega" (click)="anular(a)"><i class="fas fa-ban"></i></button>
                     }
                   </div>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr><td [attr.colspan]="esTecnico ? 9 : 10" class="vacio-fila">No hay materiales asignados</td></tr>
-          }
-        </tbody>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+        @if (grupos().length === 0) {
+          <tbody><tr><td [attr.colspan]="esTecnico ? 9 : 10" class="vacio-fila">No hay materiales asignados</td></tr></tbody>
+        }
       </table>
+      <app-pager [(page)]="pagina" [total]="grupos().length" [size]="tamano()"></app-pager>
     </div>
   }
 

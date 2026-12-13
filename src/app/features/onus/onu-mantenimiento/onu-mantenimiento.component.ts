@@ -1,3 +1,4 @@
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,10 +10,12 @@ import { Onu } from '../../../models/onu.model';
 
 type EstadoDiagnostico = 'Disponible' | 'Defectuoso' | 'Observado' | 'Mantenimiento';
 
+import { MENSAJE_OFFLINE, esRespuestaOffline } from '../../../core/services/offline-queue.service';
+
 @Component({
   selector: 'app-onu-mantenimiento',
   standalone: true,
-  imports: [FormsModule, NgClass],
+  imports: [FormsModule, NgClass, PageSizeComponent, PagerComponent],
   templateUrl: './onu-mantenimiento.component.html',
   styleUrls: ['../../../shared/onu-pantalla.css', './onu-mantenimiento.component.css']
 })
@@ -22,7 +25,6 @@ export class OnuMantenimientoComponent implements OnInit {
 
   readonly almacenes = ALMACENES;
   readonly estadosResultado: EstadoDiagnostico[] = ['Disponible', 'Defectuoso', 'Observado', 'Mantenimiento'];
-  readonly opcionesPagina = [10, 25, 50, 100];
 
   onus = signal<Onu[]>([]);
   busqueda = signal('');
@@ -31,7 +33,6 @@ export class OnuMantenimientoComponent implements OnInit {
   cargando = signal(false);
   guardando = signal(false);
 
-  /** Opciones de resultado con su ícono y explicación. */
   readonly resultados: { valor: EstadoDiagnostico; icono: string; texto: string; clase: string }[] = [
     { valor: 'Disponible',    icono: 'fa-circle-check',        texto: 'Funciona bien: vuelve al stock',   clase: 'ok' },
     { valor: 'Mantenimiento', icono: 'fa-screwdriver-wrench',  texto: 'Sigue en reparación',              clase: 'warn' },
@@ -39,7 +40,6 @@ export class OnuMantenimientoComponent implements OnInit {
     { valor: 'Defectuoso',    icono: 'fa-circle-xmark',        texto: 'No tiene arreglo',                 clase: 'bad' }
   ];
 
-  /** Pruebas rápidas: lo marcado se agrega al texto del diagnóstico. */
   readonly pruebasBase = [
     'Potencia óptica correcta', 'Puertos LAN funcionan', 'WiFi emite señal', 'LEDs normales',
     'Enciende y arranca', 'Firmware restablecido', 'Conectores limpios', 'Daño físico visible'
@@ -47,23 +47,20 @@ export class OnuMantenimientoComponent implements OnInit {
   pruebas = signal<string[]>([]);
   readonly maxDiagnostico = 500;
 
-  // Modal de diagnóstico
   seleccionada = signal<Onu | null>(null);
   fecha = hoyISO();
   estadoNuevo: EstadoDiagnostico | '' = '';
   diagnostico = '';
   almacen = '';
 
-  /** ONUs que esperan revisión (mantenimiento, reparación o recién recogidas). */
   enMantenimiento = computed(() => {
     const t = this.busqueda().toLowerCase().trim();
     return this.onus()
       .filter(o => ESTADOS_MANTENIMIENTO.includes(o.estado as string))
       .filter(o => !t || [o.id, o.marca, o.modelo, o.serial, o.mac, o.estado, o.observaciones]
-        .some(v => String(v ?? '').toLowerCase().includes(t)));
+        .some(v => { const x = String(v ?? '').toLowerCase(); const ts = t.replace(/[^0-9a-z]/g, ''); return x.includes(t) || (ts.length > 0 && x.replace(/[^0-9a-z]/g, '').includes(ts)); }));
   });
 
-  totalPaginas = computed(() => Math.max(1, Math.ceil(this.enMantenimiento().length / this.porPagina())));
 
   visibles = computed(() => {
     const inicio = (this.pagina() - 1) * this.porPagina();
@@ -90,23 +87,6 @@ export class OnuMantenimientoComponent implements OnInit {
     this.pagina.set(1);
   }
 
-  cambiarPorPagina(valor: number): void {
-    this.porPagina.set(Number(valor));
-    this.pagina.set(1);
-  }
-
-  irA(p: number): void {
-    if (p >= 1 && p <= this.totalPaginas()) this.pagina.set(p);
-  }
-
-  desde(): number {
-    return this.enMantenimiento().length ? (this.pagina() - 1) * this.porPagina() + 1 : 0;
-  }
-
-  hasta(): number {
-    return Math.min(this.pagina() * this.porPagina(), this.enMantenimiento().length);
-  }
-
   claseEstado(estado: string): string {
     if (estado === 'Recogido') return 'badge-secondary';
     return 'badge-warning';
@@ -120,8 +100,6 @@ export class OnuMantenimientoComponent implements OnInit {
     this.estadoNuevo = e;
     if (e !== 'Disponible') this.almacen = '';
   }
-
-  /** Diagnóstico final: lo escrito + las pruebas marcadas. */
   private textoDiagnostico(): string {
     const base = this.diagnostico.trim();
     const marcadas = this.pruebas();
@@ -136,19 +114,15 @@ export class OnuMantenimientoComponent implements OnInit {
     this.diagnostico = '';
     this.almacen = '';
   }
-
   cerrar(): void {
     this.seleccionada.set(null);
   }
-
   diagnosticar(): void {
     const onu = this.seleccionada();
     if (!onu?.id) return;
-
     if (!this.estadoNuevo) {
       Swal.fire({ icon: 'warning', title: 'Falta el estado', text: 'Selecciona el estado de la ONU.' });
-      return;
-    }
+      return;}
     if (!this.diagnostico.trim()) {
       Swal.fire({ icon: 'warning', title: 'Falta el diagnóstico', text: 'Describe el diagnóstico.' });
       return;
@@ -166,9 +140,13 @@ export class OnuMantenimientoComponent implements OnInit {
       diagnostico: this.textoDiagnostico(),
       almacen: this.almacen || undefined
     }).subscribe({
-      next: () => {
+      next: res => {
         this.guardando.set(false);
         this.cerrar();
+        if (esRespuestaOffline(res)) {
+          Swal.fire({ icon: 'info', title: 'Guardado sin conexión', text: MENSAJE_OFFLINE, confirmButtonColor: '#1b6f6f' });
+          return;
+        }
         Swal.fire({ icon: 'success', title: 'Diagnóstico registrado', text: `La ONU quedó como "${this.estadoNuevo}".`, timer: 2000, showConfirmButton: false });
         this.cargar();
       },

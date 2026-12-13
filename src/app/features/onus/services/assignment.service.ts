@@ -31,34 +31,24 @@ export class AssignmentService {
   getAll(): Observable<Assignment[]> {
     return this.http.get<Assignment[]>(this.apiUrl);
   }
-
   getById(id: number): Observable<Assignment> {
     return this.http.get<Assignment>(`${this.apiUrl}/${id}`);
   }
-
   create(assignment: AssignmentRequest): Observable<Assignment> {
     return this.http.post<Assignment>(this.apiUrl, assignment);
   }
-
   update(id: number, assignment: AssignmentRequest): Observable<Assignment> {
     return this.http.put<Assignment>(`${this.apiUrl}/${id}`, assignment);
   }
-
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
-
-  // Obtener asignaciones por técnico
   getByTecnico(userId: number): Observable<Assignment[]> {
     return this.http.get<Assignment[]>(`${this.apiUrl}?userId=${userId}`);
   }
-
-  // Obtener asignaciones por ONU
   getByOnu(onuId: number): Observable<Assignment[]> {
     return this.http.get<Assignment[]>(`${this.apiUrl}?onuId=${onuId}`);
   }
-
-  // Checklist predeterminado para instalación de ONU
   getDefaultChecklist(): ChecklistItem[] {
     return [
       { label: 'ONU recibida en buen estado (sin daños físicos)', checked: false },

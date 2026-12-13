@@ -25,20 +25,15 @@ export class ProductScannerComponent implements OnInit {
   private productService = inject(ProductService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-
-  // Estados
   scanning = signal(false);
   cameraActive = signal(false);
   scanHistory = signal<ScanResult[]>([]);
   currentProduct = signal<Product | null>(null);
   sessionId = signal<string>('');
-
-  // Configuración
   stream: MediaStream | null = null;
   scanInterval: any;
 
   ngOnInit(): void {
-    // Obtener sessionId de la URL si existe
     this.route.queryParams.subscribe(params => {
       if (params['session']) {
         this.sessionId.set(params['session']);
@@ -49,7 +44,6 @@ export class ProductScannerComponent implements OnInit {
 
   async startScanning(): Promise<void> {
     try {
-      // Solicitar permiso de cámara
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'environment', // Cámara trasera
@@ -62,8 +56,6 @@ export class ProductScannerComponent implements OnInit {
         this.videoElement.nativeElement.srcObject = this.stream;
         this.cameraActive.set(true);
         this.scanning.set(true);
-
-        // Iniciar detección de códigos
         this.startCodeDetection();
       }
     } catch (error) {
@@ -78,11 +70,9 @@ export class ProductScannerComponent implements OnInit {
   }
 
   startCodeDetection(): void {
-    // Usar BarcodeDetector API si está disponible
     if ('BarcodeDetector' in window) {
       this.useBarcodeDetector();
     } else {
-      // Fallback: usar biblioteca externa (ZXing)
       this.useZXingScanner();
     }
   }
@@ -107,11 +97,10 @@ export class ProductScannerComponent implements OnInit {
       } catch (error) {
         console.error('Error al detectar código:', error);
       }
-    }, 100); // Escanear cada 100ms
+    }, 100);
   }
 
   useZXingScanner(): void {
-    // Fallback: escaneo manual con canvas
     this.scanInterval = setInterval(() => {
       if (!this.scanning() || !this.videoElement || !this.canvasElement) return;
 
@@ -120,49 +109,29 @@ export class ProductScannerComponent implements OnInit {
       const context = canvas.getContext('2d');
 
       if (!context || video.readyState !== video.HAVE_ENOUGH_DATA) return;
-
-      // Ajustar tamaño del canvas
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
-
-      // Capturar frame del video
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Aquí podrías usar una librería de detección de códigos
-      // O mostrar un mensaje al usuario para que use BarcodeDetector
-      console.log('Esperando código...');
     }, 500);
   }
 
   async processScannedCode(code: string, format: 'QR_CODE' | 'BARCODE'): Promise<void> {
-    // Evitar escaneos duplicados
     const lastScan = this.scanHistory()[0];
     if (lastScan && lastScan.code === code &&
       (new Date().getTime() - lastScan.timestamp.getTime()) < 3000) {
       return;
     }
-
-    // Detener escaneo temporalmente
     this.scanning.set(false);
-
-    // Registrar escaneo
     const scanResult: ScanResult = {
       code,
       format,
       timestamp: new Date()
     };
-
     this.scanHistory.update(history => [scanResult, ...history.slice(0, 9)]);
-
-    // Buscar producto
     await this.findProduct(code);
-
-    // Vibrar el dispositivo
     if ('vibrate' in navigator) {
       navigator.vibrate(200);
     }
-
-    // Reanudar escaneo después de 2 segundos
     setTimeout(() => {
       if (this.cameraActive()) {
         this.scanning.set(true);
@@ -220,17 +189,12 @@ export class ProductScannerComponent implements OnInit {
       cancelButtonColor: '#6b7280'
     }).then((result) => {
       if (result.isConfirmed) {
-        // Enviar al detalle del producto en la PC
         this.sendToDesktop('view-product', product.idProducto);
       }
     });
   }
 
   sendToDesktop(action: string, productId?: number): void {
-    // Aquí implementarías WebSocket o API para comunicar con la PC
-    console.log('Enviando acción a PC:', action, productId);
-
-    // Simulación de envío
     Swal.fire({
       icon: 'success',
       title: 'Acción enviada',

@@ -10,8 +10,6 @@
 .onu-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; background: #f0f9f9; border: 1px solid #cfe6e6; border-radius: 14px; padding: 14px 18px; margin-bottom: 16px; }
 .onu-resumen span, .confirm-grid span { display: block; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .3px; }
 .onu-resumen b, .confirm-grid b { color: #0f4f4f; font-size: 14px; word-break: break-all; }
-
-/* Pasos */
 .steps { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
 .step:not(:last-child)::after { content: ''; position: absolute; top: 19px; left: calc(50% + 24px); right: calc(-50% + 24px); height: 3px; background: #e5e7eb; border-radius: 3px; }
@@ -21,8 +19,6 @@
 .step.completed .step-dot { border-color: #1b6f6f; background: #e6f4f4; color: #1b6f6f; }
 .step-name { font-size: 12px; font-weight: 700; color: #6b7280; }
 .step.active .step-name { color: #1b6f6f; }
-
-/* Tarjeta */
 .asg-card { background: #fff; border-radius: 16px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(16,24,40,.06); padding: 22px 24px; }
 .asg-card h3 { margin: 0 0 16px; font-size: 17px; color: #0f4f4f; display: flex; align-items: center; gap: 10px; }
 .asg-input { width: 100%; padding: 10px 12px; border: 1.5px solid #e5e7eb; border-radius: 10px; font-size: 14px; background: #f9fafb; box-sizing: border-box; font-family: inherit; outline: none; }
@@ -34,8 +30,6 @@
 .asg-field.full { grid-column: 1 / -1; }
 .asg-field label { font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: .3px; }
 @media (max-width: 640px) { .asg-grid { grid-template-columns: 1fr; } .step-name { font-size: 10px; } }
-
-/* Clientes */
 .clientes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; max-height: 340px; overflow: auto; padding: 2px; }
 .cliente-opt { text-align: left; background: #fff; border: 2px solid #e5e7eb; border-radius: 14px; padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: .15s; font-family: inherit; }
 .cliente-opt:hover { border-color: #1b6f6f; transform: translateY(-2px); }
@@ -46,8 +40,6 @@
 .cliente-tipo { align-self: flex-start; margin-top: 4px; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
 .vacio { grid-column: 1 / -1; text-align: center; color: #9ca3af; padding: 30px; }
 .cliente-banner { background: #e6f4f4; color: #0f4f4f; font-weight: 700; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; display: flex; gap: 8px; align-items: center; }
-
-/* Checklist */
 .progreso { height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
 .progreso-barra { height: 100%; background: linear-gradient(90deg,#1b6f6f,#10b981); transition: width .25s; }
 .progreso-txt { font-size: 12px; color: #6b7280; margin: 6px 0 12px; }
@@ -58,13 +50,9 @@
 .checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: #1b6f6f; }
 .nota-btn { border: 0; background: #fef3c7; color: #b45309; width: 30px; height: 30px; border-radius: 9px; cursor: pointer; }
 .nota { width: 100%; color: #6b7280; font-size: 12px; padding-left: 28px; }
-
-/* Confirmar */
 .confirm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; background: #f0f9f9; border: 1px solid #cfe6e6; border-radius: 14px; padding: 16px 18px; }
 .confirm-grid .full { grid-column: 1 / -1; }
 .aviso { margin: 14px 0 0; color: #0f766e; font-size: 13px; display: flex; gap: 8px; align-items: center; }
-
-/* Botones */
 .asg-actions { display: flex; align-items: center; gap: 10px; margin-top: 22px; padding-top: 16px; border-top: 1px solid #f3f4f6; flex-wrap: wrap; }
 .spacer { flex: 1; }
 .btn-main { background: linear-gradient(135deg,#1b6f6f,#0f4f4f); color: #fff; border: 0; border-radius: 10px; padding: 11px 24px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; transition: .2s; }
@@ -72,3 +60,9 @@
 .btn-main:disabled { opacity: .6; cursor: not-allowed; }
 .btn-sec { background: #fff; color: #374151; border: 1.5px solid #d1d5db; border-radius: 10px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
 .btn-sec:hover:not(:disabled) { background: #f3f4f6; }
+
+.checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.check-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid #e5e7eb; border-radius: 10px; background: #f9fafb; font-size: 14px; color: #111827; cursor: pointer; }
+.check-item input { width: 18px; height: 18px; accent-color: #1b6f6f; flex-shrink: 0; }
+.check-item:has(input:checked) { border-color: #1b6f6f; background: #f0f9f9; }
+.campo-obs-lista textarea.invalido { border-color: #ef4444; }

@@ -176,7 +176,7 @@
       <div class="field">
         <label class="field-label">
           <i class="fas fa-phone"></i>
-          Teléfono
+          Teléfono / celular <span class="required">*</span>
         </label>
 
         <input
@@ -184,7 +184,9 @@
           formControlName="telefono"
           placeholder="Ej: 76543210"
           class="field-input"
+          [class.error]="hasError('telefono','required')"
           autocomplete="off" />
+        @if (hasError('telefono','required')) { <span class="field-error">El teléfono es obligatorio</span> }
       </div>
 
     </div>

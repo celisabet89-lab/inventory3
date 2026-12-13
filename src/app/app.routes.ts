@@ -37,7 +37,6 @@ export const routes: Routes = [
         children: [
           { path: '', loadComponent: () => import('./features/products/product-list/product-list.component').then(m => m.ProductListComponent) },
           { path: 'lista',  loadComponent: () => import('././features/products/product-list/product-list.component').then(m => m.ProductListComponent) },
-          { path: 'precio-venta', loadComponent: () => import('./features/products/presioVenta/presioVenta-list/presioVenta-list.component').then(m => m.PresioVentaListComponent) },
           { path: 'unidad-medida', loadComponent: () => import('./features/products/unidadMedida/unidad-medida-list/unidad-medida-list.component').then(m => m.UnidadMedidaListComponent) },
           { path: 'categoria',     loadComponent: () => import('./features/products/categoria/categoria-list.component').then(m => m.CategoriaListComponent) }
         ]
@@ -55,16 +54,10 @@ export const routes: Routes = [
           { path: 'mantenimiento', loadComponent: () => import('./features/onus/onu-mantenimiento/onu-mantenimiento.component').then(m => m.OnuMantenimientoComponent) },
           { path: 'clientes', loadComponent: () => import('./features/onus/cliente-onu-list/cliente-onu-list.component').then(m => m.ClienteOnuListComponent) },
           { path: 'marcas', loadComponent: () => import('./features/onus/marcas/marca-onu-list.component').then(m => m.MarcaOnuListComponent) },
+          { path: 'modelos', loadComponent: () => import('./features/onus/modelos/modelo-onu-list.component').then(m => m.ModeloOnuListComponent) },
           { path: 'tipos-cliente', loadComponent: () => import('./features/onus/tipo-cliente-onu-list/tipo-cliente-onu-list.component').then(m => m.TipoClienteOnuListComponent) },
           { path: 'assign/:id', loadComponent: () => import('./features/onus/onu-assignment/onu-assignment.component').then(m => m.OnuAsignarComponent) }
         ]
-      },
-
-      // ── Entregas / Deliveries ───────────────────────────────────
-      {
-        path: 'deliveries',
-        loadComponent: () => import('./features/deliveries/delivery-list/delivery-list.component')
-          .then(m => m.DeliveryListComponent)
       },
 
       // ── Clientes / Clients ──────────────────────────────────────
@@ -102,6 +95,12 @@ export const routes: Routes = [
         ]
       },
 
+      // ── Panel de técnicos ───────────────────────────────────────
+      {
+        path: 'tecnicos',
+        loadComponent: () => import('./features/tecnicos/panel-tecnicos.component').then(m => m.PanelTecnicosComponent)
+      },
+
       // ── Materiales asignados a técnicos ─────────────────────────
       {
         path: 'materiales',
@@ -116,10 +115,10 @@ export const routes: Routes = [
         path: 'reportes',
         children: [
           { path: '', redirectTo: 'ventas', pathMatch: 'full' },
+          { path: 'consumo', loadComponent: () => import('./features/reports/consumo-usuario/consumo-usuario.component').then(m => m.ConsumoUsuarioComponent) },
           { path: 'ventas', data: { reporte: 'VENTAS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
           { path: 'ingresos', data: { reporte: 'INGRESOS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
           { path: 'cobranzas', data: { reporte: 'COBRANZAS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
-          { path: 'canastillos', data: { reporte: 'CANASTILLOS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
           { path: 'usuarios', data: { reporte: 'USUARIOS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
           { path: 'clientes', data: { reporte: 'CLIENTES' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
           { path: 'productos', data: { reporte: 'PRODUCTOS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) },
@@ -140,8 +139,9 @@ export const routes: Routes = [
           { path: '', loadComponent: () => import('./features/stock/movements-list/movements-list.component').then(m => m.MovementsListComponent) },
           { path: 'gestion-compras',  loadComponent: () => import('./features/stock/movements-manager/movements-manager.component').then(m => m.MovementsManagerComponent) },
           { path: 'reporte-compras',  loadComponent: () => import('./features/stock/movement-report/movement-report.component').then(m => m.MovementReportComponent) },
+          { path: 'historial', loadComponent: () => import('./features/stock/historial-inventario/historial-inventario.component').then(m => m.HistorialInventarioComponent) },
           { path: 'movimientos',   loadComponent: () => import('./features/stock/movements-list/movements-list.component').then(m => m.MovementsListComponent) },
-          { path: 'alertas', loadComponent:() => import('./features/alerts/alert-panel/alert-panel.component').then(m=> m.AlertPanelComponent)},
+          { path: 'pedidos', loadComponent: () => import('./features/pedidos/pedido-list/pedido-list.component').then(m => m.PedidoListComponent) },
           { path: 'existing',  loadComponent: () => import('./features/stock/existing-list/existing-list.component').then(m => m.ExistingListComponent) },
           { path: 'movements', loadComponent: () => import('./features/stock/movements-list/movements-list.component').then(m => m.MovementsListComponent) },
           { path: 'stock', loadComponent:()=> import('./features/stock/existing-list/existing-list.component').then(m=> m.ExistingListComponent)}
@@ -155,6 +155,9 @@ export const routes: Routes = [
           { path: 'digital-coltd', redirectTo: '/products', pathMatch: 'full' }
         ]
       },
+
+      // ── Respaldos (solo administrador) ─────────────────────────
+      { path: 'respaldos', loadComponent: () => import('./features/respaldos/respaldos.component').then(m => m.RespaldosComponent) },
 
       // ── Cobros ──────────────────────────────────────────────────
       {
@@ -187,6 +190,12 @@ export const routes: Routes = [
           },
           { path: 'reporte', data: { reporte: 'PAGOS' }, loadComponent: () => import('./features/reports/report-generator/report-generator.component').then(m => m.ReportGeneratorComponent) }
         ]
+      },
+
+      // ── Auditoría (solo administrador) ──────────────────────────
+      {
+        path: 'auditoria',
+        loadComponent: () => import('./features/auditoria/auditoria-list/auditoria-list.component').then(m => m.AuditoriaListComponent)
       },
 
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }

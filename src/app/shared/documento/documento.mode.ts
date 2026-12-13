@@ -1,24 +1,14 @@
-/**
- * Lógica común de cobros y pagos (sin pantalla):
- * agrupa los movimientos por código y calcula lo cobrado/pagado y el saldo.
- */
-
-/** Lo mínimo que se necesita de un cobro o un pago para calcular saldos. */
 export interface RegistroPago {
   codigo: string;
   monto: number;
-  /** ACTIVO | ANULADO. Los registros antiguos pueden venir sin estado: cuentan como ACTIVO. */
   estado?: string;
 }
-
 export interface ProductoLinea {
   articulo: string;
   cantidad: number;
   precioUnitario: number;
   subtotal: number;
 }
-
-/** Una venta (o compra) con sus productos y su estado de cobro (o pago). */
 export interface Documento {
   codigo: string;
   contraparte: string;
@@ -64,11 +54,6 @@ function lineaDe(m: any): ProductoLinea {
     subtotal
   };
 }
-
-/**
- * Agrupa los movimientos por código y calcula, para cada venta o compra,
- * sus productos, lo cobrado/pagado (solo registros ACTIVOS) y el saldo.
- */
 export function construirDocumentos(
   movimientos: any[],
   tipo: 'SALIDA' | 'ENTRADA',
@@ -101,8 +86,6 @@ export function construirDocumentos(
     const estadoOriginal = String(items[0].estadoPago ?? 'PENDIENTE')
       .trim()
       .toUpperCase();
-
-    // Lo marcado como pagado al contado no tiene registros de cobro/pago.
     const pagado =
       estadoOriginal === 'PAGADO' && pagadoRegistrado === 0
         ? total

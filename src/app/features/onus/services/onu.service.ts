@@ -15,13 +15,14 @@ export interface OnuRequest {
   codigoQR?: string;
   tipoPortador?: string;
   portador?: string;
-  /** Almacén donde se guarda la ONU. Debe enviarse siempre para no borrarlo al editar. */
   almacen?: string;
   clienteId?: number;
   productId?: number;
-  /** Solo al crear: quién registra la ONU y su cargo (para el historial). */
   registradoPor?: string;
   cargoRegistro?: string;
+  categoriaId?: number;
+  categoriaNombre?: string;
+  foto?: string;
 }
 
 @Injectable({
@@ -51,25 +52,21 @@ export class OnuService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
-  // Generar código QR único para ONU
   generateQRCode(serial: string): string {
     const timestamp = new Date().getTime();
     return `ONU-${serial}-${timestamp}`;
   }
 
-  // Filtrar ONUs por estado
   getByEstado(estado: string): Observable<Onu[]> {
     return this.http.get<Onu[]>(`${this.apiUrl}?estado=${estado}`);
   }
 
-  // Obtener estadísticas de ONUs
   getStats(): Observable<{
     total: number;
     disponibles: number;
     asignadas: number;
     enReparacion: number;
   }> {
-    // En producción, esto vendría del backend
     return this.http.get<any>(`${this.apiUrl}/stats`);
   }
 }

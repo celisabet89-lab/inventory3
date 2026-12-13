@@ -8,17 +8,13 @@
       </div>
     </div>
   </div>
-
   <div class="grid-2">
-    <!-- DATOS -->
     <section class="card">
       <h3>Datos de Recojo de ONU</h3>
-
       <div class="campo">
         <label for="fecha">Fecha</label>
         <input id="fecha" type="date" [(ngModel)]="fecha" name="fecha" />
       </div>
-
       <div class="campo">
         <label for="usuario">Técnico de recojo ONU</label>
         <select id="usuario" [(ngModel)]="usuario" name="usuario">
@@ -28,22 +24,17 @@
           }
         </select>
       </div>
-
       <div class="campo">
         <label for="obs">Observaciones</label>
         <textarea id="obs" [(ngModel)]="observaciones" name="obs" placeholder="Opcional"></textarea>
       </div>
     </section>
-
-    <!-- CON CONTRATO -->
     <section class="card">
       <h3>ONU's asignadas a clientes</h3>
-
       <div class="buscar">
         <label for="buscar">Buscar</label>
         <input id="buscar" type="text" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="buscar" placeholder="Serial, MAC, contrato, cliente..." />
       </div>
-
       <div class="tabla-scroll">
         <div class="sl-table-wrap">
           <table class="sl-table sl-table--sm">
@@ -71,8 +62,6 @@
       </div>
     </section>
   </div>
-
-  <!-- DETALLE -->
   <section class="card">
     <h3>Detalle ONU's</h3>
     <div class="sl-table-wrap">

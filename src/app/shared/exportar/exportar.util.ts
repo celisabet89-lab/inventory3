@@ -4,23 +4,15 @@ export type Celda = string | number | null | undefined;
 
 export interface TablaExportable {
   titulo: string;
-  /** Líneas de contexto bajo el título (período, filtros...). */
   subtitulo?: string[];
-  /** Resumen clave/valor (KPIs). */
   resumen?: { etiqueta: string; valor: string }[];
   columnas: string[];
-  /** Columnas numéricas (se alinean a la derecha). Índices base 0. */
   columnasNumericas?: number[];
-  /** Columnas numéricas que se muestran sin decimales (cantidades, días). */
   columnasEnteras?: number[];
   filas: Celda[][];
   totales?: Celda[];
 }
-
-/* ───────────── Excel (.xlsx) ───────────── */
-
 const encoder = new TextEncoder();
-
 function crc32(datos: Uint8Array): number {
   let crc = 0xffffffff;
   for (let i = 0; i < datos.length; i++) {
@@ -101,8 +93,6 @@ function letraColumna(indice: number): string {
   }
   return letra;
 }
-
-/** estilo: 0 normal, 1 título, 2 cabecera, 3 número, 4 negrita, 5 número en negrita */
 function celdaXml(col: number, fila: number, valor: Celda, estilo: number): string {
   const ref = `${letraColumna(col)}${fila}`;
   if (valor === null || valor === undefined || valor === '') {
@@ -220,9 +210,6 @@ function descargar(blob: Blob, nombre: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
-/* ───────────── PDF (vista imprimible) ───────────── */
-
 const html = (v: unknown): string =>
   String(v ?? '')
     .replace(/&/g, '&amp;')
@@ -235,17 +222,10 @@ const formatoNumero = (v: Celda, entero = false): string =>
   typeof v === 'number'
     ? new Intl.NumberFormat('es-BO', entero ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
     : html(v);
-
-/**
- * Reporte con el formato de SIN LIMITE: logo a la izquierda, título y período
- * centrados, fecha a la derecha, línea naranja, cabecera gris y filas alternadas.
- * Devuelve false si el navegador bloqueó la ventana emergente.
- */
 export function exportarPdf(tabla: TablaExportable): boolean {
   const numericas = new Set(tabla.columnasNumericas ?? []);
   const enteras = new Set(tabla.columnasEnteras ?? []);
   const alinear = (i: number) => (numericas.has(i) ? ' class="num"' : '');
-
   const cabecera = tabla.columnas.map((c, i) => `<th${alinear(i)}>${html(c)}</th>`).join('');
   const cuerpo = tabla.filas
     .map(f => `<tr>${f.map((v, i) => {

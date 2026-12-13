@@ -1,0 +1,80 @@
+<div class="onu-page">
+  <div class="page-header">
+    <div class="header-left">
+      <span class="header-icon"><i class="fas fa-shield-alt"></i></span>
+      <div>
+        <h2>Auditoría</h2>
+        <span class="header-sub">Registro de las operaciones realizadas en el sistema (solo lectura)</span>
+      </div>
+    </div>
+    <button type="button" class="btn-nuevo" (click)="verificar()" [disabled]="verificando()">
+      <i class="fas fa-check-double"></i> {{ verificando() ? 'Verificando...' : 'Verificar integridad' }}
+    </button>
+  </div>
+
+  @if (verificacion(); as v) {
+    <div class="resultado" [class.res-ok]="v.ok" [class.res-mal]="!v.ok" role="status">
+      @if (v.ok) {
+        <i class="fas fa-check-circle"></i> Registro íntegro, {{ v.total }} registros
+      } @else {
+        <i class="fas fa-exclamation-triangle"></i> Registro alterado. Primer registro alterado: #{{ v.primerRegistroAlterado }}
+      }
+    </div>
+  }
+  @if (errorVerificacion()) {
+    <div class="resultado res-mal" role="alert"><i class="fas fa-exclamation-triangle"></i> {{ errorVerificacion() }}</div>
+  }
+
+  <section class="card">
+    <form class="aud-filtros" (ngSubmit)="buscar()">
+      <div class="campo">
+        <label for="f-usuario">Usuario</label>
+        <input id="f-usuario" type="text" [(ngModel)]="usuario" name="usuario" placeholder="Nombre del usuario" />
+      </div>
+      <div class="campo">
+        <label for="f-desde">Desde</label>
+        <input id="f-desde" type="date" [(ngModel)]="desde" name="desde" />
+      </div>
+      <div class="campo">
+        <label for="f-hasta">Hasta</label>
+        <input id="f-hasta" type="date" [(ngModel)]="hasta" name="hasta" />
+      </div>
+      <div class="aud-botones">
+        <button type="submit" class="btn-sm"><i class="fas fa-search"></i> Buscar</button>
+        <button type="button" class="btn-cerrar" (click)="limpiar()">Limpiar</button>
+      </div>
+    </form>
+
+    <div class="aud-barra">
+      <app-page-size [size]="tamano()" (sizeChange)="cambiarTamano($event)" />
+    </div>
+
+    <div class="sl-table-wrap">
+      <table class="sl-table sl-table--sm">
+        <thead>
+        <tr>
+          <th>Fecha</th><th>Usuario</th><th>Cargo</th><th>Método</th><th>Ruta</th><th>Estado</th><th>IP</th><th>Huella</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (r of registros(); track r.id) {
+            <tr>
+              <td class="nowrap">{{ r.fecha | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ r.usuario || '—' }}</td>
+              <td>{{ r.cargo || '—' }}</td>
+              <td><span class="metodo" [class]="'metodo ' + claseMetodo(r.metodo)">{{ r.metodo }}</span></td>
+              <td class="ruta" [title]="r.detalle || r.ruta">{{ r.ruta }}</td>
+              <td><span class="estado" [class]="'estado ' + claseEstado(r.estadoHttp)">{{ r.estadoHttp }}</span></td>
+              <td class="nowrap">{{ r.ip || '—' }}</td>
+              <td class="huella" [title]="r.hash || ''">{{ huella(r.hash) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="vacio-fila">{{ cargando() ? 'Cargando...' : (error() || 'No hay registros de auditoría') }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pager [page]="pagina()" (pageChange)="cambiarPagina($event)" [total]="total()" [size]="tamano()" />
+  </section>
+</div>

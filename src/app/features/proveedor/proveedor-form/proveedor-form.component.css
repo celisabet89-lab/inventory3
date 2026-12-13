@@ -45,18 +45,15 @@ textarea.field-input { resize: vertical; min-height: 72px; }
   .btn-cancel, .btn-save { justify-content: center; }
 }
 
-/* Encabezado con avatar */
 .avatar-prov { width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .2); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; letter-spacing: .5px; flex-shrink: 0; }
 .form-title { gap: 12px; }
 .titulo-tx { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .titulo-tx small { font-size: 12px; font-weight: 500; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 380px; }
 
-/* Secciones */
 .form-body { max-height: calc(90vh - 90px); overflow-y: auto; }
 .seccion { margin: 4px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #eef0f2; font-size: 13px; font-weight: 700; color: var(--primary-dark, #0f4f4f); display: flex; align-items: center; gap: 8px; }
 .seccion:not(:first-child) { margin-top: 22px; }
 
-/* Estado */
 .estado-opciones { display: flex; gap: 10px; flex-wrap: wrap; }
 .estado-op { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 10px; border: 1.5px solid #e5e7eb; background: #f9fafb; color: #4b5563; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: .15s; }
 .estado-op:hover { border-color: var(--primary, #1b6f6f); }

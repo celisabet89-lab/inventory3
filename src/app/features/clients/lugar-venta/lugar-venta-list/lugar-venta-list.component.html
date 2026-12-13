@@ -8,15 +8,28 @@
         <span class="header-sub">Sucursales y puntos de atención donde se registran los clientes</span>
       </div>
     </div>
-    <div class="lv-filtros-head">
-      <select [(ngModel)]="filtroEstado" name="lv-estado" aria-label="Filtrar por estado">
-        <option value="TODOS">Todos</option>
-        <option value="ACTIVO">Activos ({{ totalActivos }})</option>
-        <option value="INACTIVO">Inactivos ({{ totalInactivos }})</option>
-      </select>
-      <input type="text" aria-label="Buscar lugar" placeholder="Buscar lugar..." [(ngModel)]="searchTerm" name="lv-buscar" />
-    </div>
   </div>
+
+  @if (showForm) {
+    <div class="lv-form-card" role="form" aria-labelledby="lv-titulo">
+      <h3 id="lv-titulo" class="lv-form-titulo">{{ isEdit ? 'Editar lugar de venta' : 'Nuevo lugar de venta' }}</h3>
+      <div class="lv-form-row">
+        <div class="lv-field">
+          <label for="lv-nombre">Nombre del Lugar *</label>
+          <input id="lv-nombre" class="lv-input" [(ngModel)]="nombre" name="lv-nombre" autocomplete="off" [class.invalido]="errorMsg"
+                 placeholder="Ej: Sucursal Centro, Oficina Norte..." (keyup.enter)="guardar()" />
+        </div>
+        <div class="lv-btns">
+          <button type="button" class="lv-cancel" (click)="cancel()" [disabled]="saving()"><i class="fas fa-xmark"></i> Cancelar</button>
+          <button type="button" class="lv-save" (click)="guardar()" [disabled]="saving() || !nombre.trim()">
+            @if (saving()) { <i class="fas fa-spinner fa-spin"></i> } @else { <i class="fas fa-floppy-disk"></i> }
+            {{ isEdit ? 'Actualizar' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+      @if (errorMsg) { <div class="lv-error"><i class="fas fa-circle-exclamation"></i> {{ errorMsg }}</div> }
+    </div>
+  }
 
   @if (loading()) {
     <div class="vacio-grande"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
@@ -32,17 +45,11 @@
           <div class="cat-body">
             <h4 class="cat-nombre">{{ l.nombre }}</h4>
             <span class="cat-id">Cod {{ l.idLugarVenta }}
-              <span class="lv-estado" [class.off]="l.estado === 'INACTIVO'">{{ l.estado === 'INACTIVO' ? 'Inactivo' : 'Activo' }}</span></span>
-            @if (ubicacion(l)) { <span class="cat-desc"><i class="fas fa-location-dot"></i> {{ ubicacion(l) }}</span> }
-            @if (l.direccion) { <span class="cat-desc"><i class="fas fa-map"></i> {{ l.direccion }}</span> }
-            @if (l.telefono) { <span class="cat-desc"><i class="fas fa-phone"></i> {{ l.telefono }}</span> }
+              </span>
           </div>
           <div class="cat-actions">
-            <button type="button" class="btn-ic edit" (click)="openEdit(l)" title="Editar" aria-label="Editar lugar"><i class="fas fa-edit"></i></button>
-            <button type="button" class="btn-ic ver" (click)="toggleEstado(l)" [title]="l.estado === 'INACTIVO' ? 'Activar' : 'Desactivar'" [attr.aria-label]="l.estado === 'INACTIVO' ? 'Activar lugar' : 'Desactivar lugar'">
-              <i class="fas" [class.fa-toggle-on]="l.estado !== 'INACTIVO'" [class.fa-toggle-off]="l.estado === 'INACTIVO'"></i>
-            </button>
-            <button type="button" class="btn-ic del" (click)="eliminar(l)" title="Eliminar" aria-label="Eliminar lugar"><i class="fas fa-trash"></i></button>
+            <button type="button" class="accion editar" (click)="openEdit(l)" title="Editar" aria-label="Editar lugar"><i class="fas fa-pen-to-square"></i></button>
+            <button type="button" class="accion eliminar" (click)="eliminar(l)" title="Eliminar" aria-label="Eliminar lugar"><i class="fas fa-trash"></i></button>
           </div>
         </div>
       }
@@ -50,61 +57,5 @@
     @if (!lugaresFiltrados.length && lugares().length) {
       <div class="vacio-grande"><p>Ningún lugar coincide con la búsqueda</p></div>
     }
-  }
-
-  @if (showForm) {
-    <div class="modal-fondo" (click)="cancel()">
-      <div class="modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="lv-titulo">
-        <div class="modal-head">
-          <h3 id="lv-titulo"><i class="fas fa-store"></i> {{ isEdit ? 'Editar lugar de venta' : 'Nuevo lugar de venta' }}</h3>
-          <button type="button" class="modal-x" aria-label="Cerrar" (click)="cancel()">×</button>
-        </div>
-        <div class="modal-body">
-          <div class="campo">
-            <label for="lv-nombre">Nombre <span class="req">*</span></label>
-            <input id="lv-nombre" [(ngModel)]="nombre" name="lv-nombre" autocomplete="off" [class.invalido]="errorMsg"
-                   placeholder="Ej: Sucursal Centro" (keyup.enter)="guardar()" />
-          </div>
-          <div class="fila-2">
-            <div class="campo">
-              <label for="lv-ciudad">Ciudad</label>
-              <input id="lv-ciudad" [(ngModel)]="ciudad" name="lv-ciudad" placeholder="Cochabamba" />
-            </div>
-            <div class="campo">
-              <label for="lv-zona">Zona</label>
-              <input id="lv-zona" [(ngModel)]="zona" name="lv-zona" placeholder="Norte, Centro..." />
-            </div>
-          </div>
-          <div class="fila-2">
-            <div class="campo">
-              <label for="lv-tel">Teléfono</label>
-              <input id="lv-tel" [(ngModel)]="telefono" name="lv-tel" inputmode="tel" placeholder="77712345" />
-            </div>
-            <div class="campo">
-              <label for="lv-estado">Estado</label>
-              <select id="lv-estado" [(ngModel)]="estado" name="lv-estado">
-                <option value="ACTIVO">Activo</option>
-                <option value="INACTIVO">Inactivo</option>
-              </select>
-            </div>
-          </div>
-          <div class="campo">
-            <label for="lv-dir">Dirección</label>
-            <input id="lv-dir" [(ngModel)]="direccion" name="lv-dir" placeholder="Av. Principal #123" />
-          </div>
-          <div class="campo">
-            <label for="lv-ref">Referencia</label>
-            <input id="lv-ref" [(ngModel)]="referencia" name="lv-ref" placeholder="Frente a la plaza, junto al banco..." />
-          </div>
-          @if (errorMsg) { <div class="lv-error"><i class="fas fa-circle-exclamation"></i> {{ errorMsg }}</div> }
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn-cerrar" (click)="cancel()" [disabled]="saving()"><i class="fas fa-xmark"></i> Cancelar</button>
-          <button type="button" class="btn-registrar" (click)="guardar()" [disabled]="saving() || !nombre.trim()">
-            @if (saving()) { <i class="fas fa-spinner fa-spin"></i> Guardando... } @else { <i class="fas fa-floppy-disk"></i> {{ isEdit ? 'Actualizar' : 'Guardar' }} }
-          </button>
-        </div>
-      </div>
-    </div>
   }
 </div>

@@ -5,8 +5,8 @@ import { UnidadMedidaService } from '../../services/unidadMedida.servise';
 import Swal from 'sweetalert2';
 
 interface UnidadMedida {
-  idUnidad?: number;  // Cambiar de 'id' a 'idUnidad'
-  id?: number;        // Mantener por compatibilidad
+  idUnidad?: number;
+  id?: number;
   nombre: string;
   abreviatura: string;
 }
@@ -63,8 +63,6 @@ export class UnidadMedidaListComponent implements OnInit {
   }
 
   openEdit(unidad: UnidadMedida): void {
-
-    // Obtener el ID correctamente (puede ser id o idUnidad)
     const id = unidad.idUnidad || unidad.id;
 
     if (!id) {
@@ -102,8 +100,6 @@ export class UnidadMedidaListComponent implements OnInit {
       this.errorMsg = 'La abreviatura es requerida';
       return;
     }
-
-    // Verificar duplicados
     const dup = this.unidades().some(u => {
       const uId = u.idUnidad || u.id;
       return u.nombre.toLowerCase() === this.nombre.trim().toLowerCase() && uId !== this.editId;
@@ -113,7 +109,6 @@ export class UnidadMedidaListComponent implements OnInit {
       this.errorMsg = `Ya existe la unidad "${this.nombre}"`;
       return;
     }
-
     this.saving.set(true);
     const body = {
       nombre: this.nombre.trim(),
@@ -151,7 +146,6 @@ export class UnidadMedidaListComponent implements OnInit {
   }
 
   eliminar(unidad: UnidadMedida): void {
-    // Obtener el ID correctamente
     const id = unidad.idUnidad || unidad.id;
 
     if (!id) {

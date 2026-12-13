@@ -11,6 +11,8 @@ import { MovementsService } from '../../stock/services/movements.service';
 import { Cobro, CobroService } from '../service/cobro.service';
 import { ProductService } from '../../products/services/product.service';
 import { Product } from '../../../models/product.model';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 
 interface ProductoVenta {
   nombre: string;
@@ -37,7 +39,7 @@ type VistaCobros = 'REGISTRO' | 'PENDIENTES' | 'GESTION';
 @Component({
   selector: 'app-cobros-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PageSizeComponent, PagerComponent, PaginarPipe],
   templateUrl: './cobros-list.component.html',
   styleUrls: ['../../../shared/onu-pantalla.css', './cobros-list.component.css']
 })
@@ -57,6 +59,8 @@ export class CobrosListComponent implements OnInit {
   cobros: Cobro[] = [];
 
   busqueda = '';
+  pagina = 1;
+  tamano = 10;
   filtroEstado: 'TODOS' | 'PENDIENTE' | 'PARCIAL' | 'PAGADO' = 'TODOS';
   cargando = false;
   errorCarga = false;
@@ -149,7 +153,6 @@ export class CobrosListComponent implements OnInit {
 
         this.construirVentas(movimientos ?? []);
 
-        // Mantiene al día la venta abierta en el historial (saldos tras cobrar/anular).
         const abierta = this.ventaSeleccionada;
         if (abierta) {
           this.ventaSeleccionada =
@@ -329,6 +332,11 @@ export class CobrosListComponent implements OnInit {
     this.aplicarFiltros();
   }
 
+  cambioFiltro(): void {
+    this.pagina = 1;
+    this.aplicarFiltros();
+  }
+
   aplicarFiltros(): void {
     const texto = this.busqueda.trim().toLowerCase();
 
@@ -363,6 +371,7 @@ export class CobrosListComponent implements OnInit {
   limpiarFiltros(): void {
     this.busqueda = '';
     this.filtroEstado = 'TODOS';
+    this.pagina = 1;
     this.aplicarFiltros();
   }
 
@@ -511,7 +520,6 @@ export class CobrosListComponent implements OnInit {
     });
   }
 
-  /** Imprime el recibo del último cobro activo de la venta (acción de la fila). */
   imprimirVenta(venta: VentaCobro): void {
     this.cobroService.getByCodigoVenta(venta.codigoVenta).subscribe({
       next: datos => {
@@ -527,7 +535,6 @@ export class CobrosListComponent implements OnInit {
     });
   }
 
-  /** Anula un cobro de la venta; si hay varios, abre el historial para elegir cuál. */
   anularVenta(venta: VentaCobro): void {
     this.cobroService.getByCodigoVenta(venta.codigoVenta).subscribe({
       next: datos => {
@@ -667,7 +674,6 @@ export class CobrosListComponent implements OnInit {
     );
   }
 
-  /** Texto del tooltip con todos los productos de la venta. */
   detalleProductos(venta: { productos: { nombre: string; cantidad: number; subtotal: number }[] }): string {
     return venta.productos.map(p => `${p.cantidad} × ${p.nombre} (${this.moneda(p.subtotal)})`).join('\n');
   }

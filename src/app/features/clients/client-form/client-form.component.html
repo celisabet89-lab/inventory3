@@ -27,7 +27,7 @@
         <input id="c-ci" formControlName="ci" placeholder="Número de documento" autocomplete="off" />
       </div>
       <div class="campo">
-        <label for="c-tel">Teléfono</label>
+        <label for="c-tel">Teléfono / celular <span class="req">*</span></label>
         <input id="c-tel" type="tel" inputmode="numeric" maxlength="15" formControlName="telefono" placeholder="77712345" [class.invalido]="hasError('telefono')" />
         @if (hasError('telefono')) { <span class="ferr">{{ getError('telefono') }}</span> }
       </div>
@@ -55,7 +55,7 @@
       <textarea id="c-obs" formControlName="observaciones" rows="2" maxlength="300" placeholder="Observaciones adicionales..."></textarea>
     </div>
 
-    <h4 class="seccion"><i class="fa-solid fa-store"></i> Lugar y estado</h4>
+    <h4 class="seccion"><i class="fa-solid fa-store"></i> Lugar de venta</h4>
     <div class="fila-2">
       <div class="campo">
         <label for="c-lugar">Lugar de venta</label>
@@ -71,13 +71,6 @@
             No hay lugares cargados. <a routerLink="/clientes/lugar-venta">Créalos aquí</a>
           </div>
         }
-      </div>
-      <div class="campo">
-        <span class="lbl">Estado</span>
-        <div class="cf-estados" role="radiogroup" aria-label="Estado del cliente">
-          <button type="button" role="radio" class="cf-est" [class.on]="form.value.estado === 'ACTIVO'" [attr.aria-checked]="form.value.estado === 'ACTIVO'" (click)="setEstado('ACTIVO')"><i class="fa-solid fa-circle-check"></i> Activo</button>
-          <button type="button" role="radio" class="cf-est off" [class.on]="form.value.estado === 'INACTIVO'" [attr.aria-checked]="form.value.estado === 'INACTIVO'" (click)="setEstado('INACTIVO')"><i class="fa-solid fa-circle-pause"></i> Inactivo</button>
-        </div>
       </div>
     </div>
 

@@ -2,10 +2,11 @@ import { Component, OnInit, OnDestroy, inject, signal, Input, Output, EventEmitt
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { OnuService, OnuRequest } from '../services/onu.service';
-import { MarcaOnuService } from '../services/marca-onu.service';
+import { MarcaOnu, MarcaOnuService } from '../services/marca-onu.service';
+import { ModeloOnuService } from '../services/modelo-onu.service';
 import { cargoDe, nombreUsuario } from '../services/onu-operaciones.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ALMACENES } from '../onu.constants';
+import { ALMACEN_PRINCIPAL } from '../onu.constants';
 import Swal from 'sweetalert2';
 
 declare const BarcodeDetector: any;
@@ -27,6 +28,7 @@ export class OnuFormComponent implements OnInit, OnDestroy {
   private fb          = inject(FormBuilder);
   private onuService  = inject(OnuService);
   private marcaSvc    = inject(MarcaOnuService);
+  private modeloSvc   = inject(ModeloOnuService);
   private auth        = inject(AuthService);
 
   onuForm!: FormGroup;
@@ -38,17 +40,18 @@ export class OnuFormComponent implements OnInit, OnDestroy {
   private portadorActual = '';
 
   marcas = signal<string[]>([]);
-  readonly almacenes = ALMACENES;
-  readonly estados = ['Disponible', 'Asignada', 'Instalado', 'Mantenimiento', 'Observado', 'Recogido', 'Defectuoso'];
+  private marcasCat: MarcaOnu[] = [];
+  modelos = signal<string[]>([]);
+  cargandoModelos = signal(false);
+  private estadoActual = 'Disponible';
+  private almacenActual = ALMACEN_PRINCIPAL;
 
-  // Escáner
   scannerOpen  = signal(false);
   scannerField: 'serial' | 'mac' = 'serial';
   scanResult   = signal<string | null>(null);
   private stream: MediaStream | null = null;
   private scanInterval: any = null;
 
-  // MAC en 6 partes
   macParts: string[] = ['', '', '', '', '', ''];
   readonly macIdx = [0, 1, 2, 3, 4, 5];
 
@@ -79,8 +82,16 @@ export class OnuFormComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.initForm();
+    this.onuForm.get('marca')!.valueChanges.subscribe(() => {
+      this.onuForm.patchValue({ modelo: '' }, { emitEvent: false });
+      this.cargarModelos();
+    });
     this.marcaSvc.getAll().subscribe({
-      next: m => this.marcas.set(m.map(x => x.nombre).sort((a, b) => a.localeCompare(b, 'es'))),
+      next: m => {
+        this.marcasCat = m;
+        this.marcas.set(m.map(x => x.nombre).sort((a, b) => a.localeCompare(b, 'es')));
+        this.cargarModelos();
+      },
       error: () => this.marcas.set([])
     });
     if (this.onuId) { this.isEditMode.set(true); this.loadOnu(this.onuId); }
@@ -93,10 +104,24 @@ export class OnuFormComponent implements OnInit, OnDestroy {
       modelo:        ['', Validators.required],
       serial:        ['', Validators.required],
       mac:           ['', [Validators.required, Validators.pattern(/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/)]],
-      estado:        ['Disponible', Validators.required],
-      almacen:       [''],
       observaciones: [''],
       codigoQR:      ['']
+    });
+  }
+
+  private cargarModelos(modeloActual?: string): void {
+    const nombre = this.onuForm.get('marca')?.value as string;
+    const marca = this.marcasCat.find(m => m.nombre.toLowerCase() === (nombre ?? '').toLowerCase());
+    if (!marca?.id) { this.modelos.set(modeloActual ? [modeloActual] : []); return; }
+    this.cargandoModelos.set(true);
+    this.modeloSvc.getAll(marca.id).subscribe({
+      next: d => {
+        const lista = d.map(x => x.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+        if (modeloActual && !lista.some(x => x.toLowerCase() === modeloActual.toLowerCase())) lista.push(modeloActual);
+        this.modelos.set(lista);
+        this.cargandoModelos.set(false);
+      },
+      error: () => { this.modelos.set(modeloActual ? [modeloActual] : []); this.cargandoModelos.set(false); }
     });
   }
 
@@ -107,13 +132,15 @@ export class OnuFormComponent implements OnInit, OnDestroy {
         this.contratoActual = onu.contrato ?? null;
         this.tipoPortadorActual = onu.tipoPortador || '';
         this.portadorActual = onu.portador || '';
+        this.estadoActual = onu.estado || 'Disponible';
+        this.almacenActual = onu.almacen || '';
+        this.onuForm.patchValue({ marca: onu.marca }, { emitEvent: false });
         this.onuForm.patchValue({
-          marca: onu.marca, modelo: onu.modelo, serial: onu.serial,
-          estado: onu.estado, almacen: onu.almacen || '',
+          modelo: onu.modelo, serial: onu.serial,
           observaciones: onu.observaciones, codigoQR: onu.codigoQR
-        });
+        }, { emitEvent: false });
+        this.cargarModelos(onu.modelo);
         this.setMac(onu.mac);
-        // La marca de una ONU antigua puede no estar en el catálogo todavía
         if (onu.marca && !this.marcas().includes(onu.marca)) this.marcas.update(m => [...m, onu.marca]);
         this.loading.set(false);
       },
@@ -125,7 +152,6 @@ export class OnuFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ======== ESCÁNER ========
   async openScanner(field: 'serial' | 'mac'): Promise<void> {
     this.scannerField = field;
     this.scanResult.set(null);
@@ -174,39 +200,44 @@ export class OnuFormComponent implements OnInit, OnDestroy {
     if (this.scanInterval) { clearInterval(this.scanInterval); this.scanInterval = null; }
     if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
   }
-
-  // ======== SUBMIT ========
+  onEnter(event: Event): void {
+    const el = event.target as HTMLElement | null;
+    if (!el) return;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'BUTTON') return;
+    event.preventDefault();
+    const form = el.closest('form');
+    if (!form) return;
+    const campos = Array.from(form.querySelectorAll<HTMLElement>('input, select, textarea'))
+      .filter(c => !(c as HTMLInputElement).disabled);
+    const i = campos.indexOf(el);
+    if (i >= 0 && i < campos.length - 1) campos[i + 1].focus();
+  }
   onSubmit(): void {
+    if (this.loading()) return;
     if (this.onuForm.invalid) {
       Object.keys(this.onuForm.controls).forEach(k => this.onuForm.get(k)?.markAsTouched());
       Swal.fire({ icon: 'warning', title: 'Formulario incompleto', text: 'Completa los campos requeridos' });
       return;
     }
     const v = this.onuForm.getRawValue();
-    if (v.estado === 'Disponible' && !v.almacen) {
-      Swal.fire({ icon: 'warning', title: 'Falta el almacén', text: 'Elige el almacén donde queda la ONU.' });
-      return;
-    }
-
-    // En almacén: queda a cargo del almacén. Si está asignada/instalada se conserva su portador.
-    const enAlmacen = !!v.almacen && !['Asignada', 'Instalado'].includes(v.estado);
+    const estado = this.isEditMode() ? this.estadoActual : 'Disponible';
+    const almacen = this.isEditMode() ? this.almacenActual : ALMACEN_PRINCIPAL;
+    const enAlmacen = !!almacen && !['Asignada', 'Instalado'].includes(estado);
     const usuario = this.auth.getCurrentUser();
-
     const data: OnuRequest = {
       marca: v.marca, modelo: v.modelo, serial: v.serial, mac: v.mac,
-      estado: v.estado, observaciones: v.observaciones,
+      estado: estado as any, observaciones: v.observaciones,
       contrato: this.contratoActual ?? undefined,
-      almacen: v.almacen || undefined,
+      almacen: almacen || undefined,
       tipoPortador: enAlmacen ? 'Almacén' : (this.tipoPortadorActual || undefined),
-      portador: enAlmacen ? v.almacen : (this.portadorActual || undefined),
+      portador: enAlmacen ? almacen : (this.portadorActual || undefined),
       codigoQR: v.codigoQR || `ONU-${v.serial}-${Date.now()}`
     };
     if (!this.isEditMode() && usuario) {
-      // Para el historial: quién registró la ONU y con qué cargo
       data.registradoPor = nombreUsuario(usuario);
       data.cargoRegistro = cargoDe(usuario) || (usuario as any)?.profile?.cargo || (usuario as any)?.rol?.nombre || '';
     }
-
     this.loading.set(true);
     const op = (this.isEditMode() && this.onuId)
       ? this.onuService.update(this.onuId, data)
@@ -220,7 +251,6 @@ export class OnuFormComponent implements OnInit, OnDestroy {
       error: () => { Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo guardar la ONU' }); this.loading.set(false); }
     });
   }
-
   cancel(): void { this.cancelled.emit(); }
   hasError(field: string, error: string): boolean {
     const c = this.onuForm.get(field);

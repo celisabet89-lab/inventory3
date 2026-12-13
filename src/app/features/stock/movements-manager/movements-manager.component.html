@@ -62,33 +62,7 @@
 
   <div class="actions-bar">
 
-    <div class="pagination-controls-left">
-
-      <span class="mostrar-label">
-        Mostrar
-      </span>
-
-      <select
-        class="items-select"
-        aria-label="Registros por página"
-        [ngModel]="itemsPerPage()"
-        (ngModelChange)="
-          itemsPerPage.set(+$event);
-          onItemsPerPageChange()
-        ">
-
-        <option [value]="10">10</option>
-        <option [value]="25">25</option>
-        <option [value]="50">50</option>
-        <option [value]="100">100</option>
-
-      </select>
-
-      <span class="registros-label">
-        Registros por Página
-      </span>
-
-    </div>
+    <app-page-size class="page-size-top" [(size)]="tamano" [(page)]="pagina" />
 
     <div class="search-wrap">
 
@@ -147,7 +121,7 @@
               <th>Estado Pago</th>
               <th>Estado</th>
               <th>Tipo Compra</th>
-              <th>Acciones</th>
+              <th>Opciones</th>
             </tr>
 
             </thead>
@@ -155,7 +129,7 @@
             <tbody>
 
               @for (
-                mov of getPaginatedMovements();
+                mov of filteredMovimientos() | paginar:pagina():tamano();
                 track (
                   mov.idMovements ??
                   mov.idMovimiento ??
@@ -202,6 +176,12 @@
 
                   <td>
                     {{ mov.responsable || '—' }}
+                    @if (mov.externo) { <span class="badge-ext" title="Proveedor/cliente externo{{ mov.contactoExterno ? ' · ' + mov.contactoExterno : '' }}">Externo</span> }
+                    @if (mov.estadoRegistro === 'PENDIENTE') {
+                      <span class="badge-pend" title="ONUs compradas aún sin registrar en la lista de ONUs; no suman stock">Pendiente de registrar ({{ mov.cantidadRegistrada || 0 }}/{{ mov.cantidad }})</span>
+                    } @else if (mov.estadoRegistro === 'REGISTRADA') {
+                      <span class="badge-reg">ONUs registradas</span>
+                    }
                   </td>
 
                   <td class="total-cell">
@@ -265,7 +245,7 @@
 
                     <button
                       type="button"
-                      class="btn-ic ver"
+                      class="accion ver"
                       title="Ver detalles"
                       aria-label="Ver detalles"
                       (click)="verDetallesCompra(mov)">
@@ -274,7 +254,7 @@
 
                     <button
                       type="button"
-                      class="btn-ic del"
+                      class="accion anular"
                       title="Anular compra" aria-label="Anular compra"
                       [disabled]="
                         (mov.estadoMovimiento || '')
@@ -343,7 +323,7 @@
               <th>Forma Pago</th>
               <th>Estado</th>
               <th>Tipo Venta</th>
-              <th>Acciones</th>
+              <th>Opciones</th>
             </tr>
 
             </thead>
@@ -351,7 +331,7 @@
             <tbody>
 
               @for (
-                mov of getPaginatedMovements();
+                mov of filteredMovimientos() | paginar:pagina():tamano();
                 track (
                   mov.idMovements ??
                   mov.idMovimiento ??
@@ -387,6 +367,12 @@
 
                   <td>
                     {{ mov.responsable || '—' }}
+                    @if (mov.externo) { <span class="badge-ext" title="Proveedor/cliente externo{{ mov.contactoExterno ? ' · ' + mov.contactoExterno : '' }}">Externo</span> }
+                    @if (mov.estadoRegistro === 'PENDIENTE') {
+                      <span class="badge-pend" title="ONUs compradas aún sin registrar en la lista de ONUs; no suman stock">Pendiente de registrar ({{ mov.cantidadRegistrada || 0 }}/{{ mov.cantidad }})</span>
+                    } @else if (mov.estadoRegistro === 'REGISTRADA') {
+                      <span class="badge-reg">ONUs registradas</span>
+                    }
                   </td>
 
                   <td>
@@ -464,7 +450,7 @@
 
                     <button
                       type="button"
-                      class="btn-ic ver"
+                      class="accion ver"
                       title="Ver detalles"
                       aria-label="Ver detalles"
                       (click)="verDetalles(mov)">
@@ -473,7 +459,7 @@
 
                     <button
                       type="button"
-                      class="btn-ic del"
+                      class="accion anular"
                       title="Anular venta" aria-label="Anular venta"
                       [disabled]="
                         (mov.estadoMovimiento || '')
@@ -503,84 +489,12 @@
 
   }
 
-  @if (
-    filteredMovimientos().length > 0 &&
-    totalPages() > 1
-    ) {
+  @if (filteredMovimientos().length > 0) {
 
-    <div class="pagination-bar">
-
-      <div class="pagination-info">
-
-        Mostrando
-        {{
-          (currentPage() - 1) *
-          itemsPerPage() + 1
-        }}
-        -
-        {{
-          Math.min(
-            currentPage() *
-            itemsPerPage(),
-            filteredMovimientos().length
-          )
-        }}
-        de
-        {{
-          filteredMovimientos().length
-        }}
-        registros
-
-      </div>
-
-      <div class="pagination-controls">
-
-        <button
-          type="button"
-          class="page-btn"
-          aria-label="Página anterior"
-          (click)="previousPage()"
-          [disabled]="currentPage() === 1">
-
-          <i class="fas fa-chevron-left"></i>
-
-        </button>
-
-        @for (
-          page of getPageNumbers();
-          track page
-          ) {
-
-          <button
-            type="button"
-            class="page-btn"
-            [class.active]="
-              currentPage() === page
-            "
-            (click)="goToPage(page)">
-
-            {{ page }}
-
-          </button>
-
-        }
-
-        <button
-          type="button"
-          class="page-btn"
-          aria-label="Página siguiente"
-          (click)="nextPage()"
-          [disabled]="
-            currentPage() === totalPages()
-          ">
-
-          <i class="fas fa-chevron-right"></i>
-
-        </button>
-
-      </div>
-
-    </div>
+    <app-pager
+      [(page)]="pagina"
+      [total]="filteredMovimientos().length"
+      [size]="tamano()" />
 
   }
 

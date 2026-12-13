@@ -4,14 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { ClientService } from '../services/client.service';
 import { LugarVentaService } from '../services/lugar-venta.service';
 import { ClientFormComponent } from '../client-form/client-form.component';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-client-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClientFormComponent],
+  imports: [CommonModule, FormsModule, ClientFormComponent, PageSizeComponent, PagerComponent, PaginarPipe],
   templateUrl: './client-list.component.html',
-  styleUrls: ['../../../shared/onu-pantalla.css', './client-list.component.css']
+  styleUrls: ['../../../shared/onu-pantalla.css', './client-list.component.css', '../../../shared/components/formato-usuarios.css']
 })
 export class ClientListComponent implements OnInit {
   private clientSvc = inject(ClientService);
@@ -21,6 +23,9 @@ export class ClientListComponent implements OnInit {
   filteredClients = signal<any[]>([]);
   lugaresDB = signal<any[]>([]);
   loading = signal(false);
+
+  pagina = signal(1);
+  tamano = signal(10);
 
   searchTerm = '';
   filtroEstado = 'TODOS';
@@ -121,6 +126,7 @@ export class ClientListComponent implements OnInit {
     }
 
     this.filteredClients.set(resultado);
+    this.pagina.set(1);
   }
 
   getLugarNombre(cliente: any): string {
@@ -167,8 +173,6 @@ export class ClientListComponent implements OnInit {
     this.closeForm();
     this.loadClients();
   }
-
-  /** Activa o desactiva el cliente (pide confirmación). */
   toggleEstado(cliente: any): void {
     const id = cliente?.idCliente ?? cliente?.id;
     const nuevo: 'ACTIVO' | 'INACTIVO' = cliente?.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';

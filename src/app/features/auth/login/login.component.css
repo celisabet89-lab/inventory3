@@ -8,7 +8,6 @@
   --login-muted: #64748b;
   --login-border: #dce5e9;
 }
-
 * {
   margin: 0;
   padding: 0;
@@ -23,9 +22,6 @@
   font-family: "Segoe UI", Arial, sans-serif;
   background: #f4f7fa;
 }
-
-/* Panel izquierdo */
-
 .login-left {
   position: relative;
   display: flex;
@@ -43,7 +39,6 @@
     #1b6f6f 100%
   );
 }
-
 .login-left::before {
   position: absolute;
   right: -120px;
@@ -54,7 +49,6 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
 }
-
 .login-left::after {
   position: absolute;
   right: -45px;
@@ -65,16 +59,12 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 50%;
 }
-
-/* Elementos decorativos */
-
 .spheres {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
-
 .sphere-large,
 .sphere-medium,
 .sphere-small {
@@ -82,7 +72,6 @@
   border-radius: 50%;
   pointer-events: none;
 }
-
 .sphere-large {
   top: -180px;
   left: -160px;
@@ -91,7 +80,6 @@
   background: rgba(73, 205, 192, 0.12);
   filter: blur(4px);
 }
-
 .sphere-medium {
   right: 10%;
   bottom: 12%;
@@ -109,9 +97,6 @@
   background: rgba(73, 205, 192, 0.1);
   filter: blur(5px);
 }
-
-/* Marca */
-
 .brand-content {
   position: relative;
   z-index: 2;
@@ -119,7 +104,6 @@
   max-width: 530px;
   animation: login-appear 0.7s ease both;
 }
-
 .logo-text {
   display: flex;
   align-items: center;
@@ -132,17 +116,14 @@
   letter-spacing: 1px;
   gap: 13px;
 }
-
 .logo-icon {
   color: #67ddd0;
   font-size: 0.9em;
   animation: logo-pulse 3s ease-in-out infinite;
 }
-
 .highlight {
   color: #67ddd0;
 }
-
 .welcome-text {
   display: flex;
   align-items: center;
@@ -153,14 +134,10 @@
   line-height: 1.5;
   gap: 12px;
 }
-
 .welcome-icon {
   color: #9ce9df;
   font-size: 1.15em;
 }
-
-/* Panel derecho */
-
 .login-right {
   display: flex;
   flex: 1;
@@ -170,7 +147,6 @@
   padding: 40px;
   background: #1b6f6f;
 }
-
 .login-card {
   width: 100%;
   max-width: 470px;
@@ -183,9 +159,6 @@
     0 3px 12px rgba(16, 47, 53, 0.035);
   animation: login-appear 0.6s ease both;
 }
-
-/* Título del formulario */
-
 .login-title {
   display: flex;
   align-items: center;
@@ -203,11 +176,9 @@
   border-radius: 17px;
   box-shadow: 0 8px 20px rgba(27, 111, 111, 0.2);
 }
-
 .title-icon {
   color: #ffffff;
 }
-
 .form-separator {
   display: flex;
   align-items: center;
@@ -215,26 +186,19 @@
   margin: 0 0 25px;
   color: #b4c5cb;
 }
-
 .separator-icon {
   font-size: 13px;
 }
-
-/* Campos */
-
 .form-group {
   margin-bottom: 22px;
   animation: login-appear 0.45s ease both;
 }
-
 .form-group:nth-child(1) {
   animation-delay: 0.08s;
 }
-
 .form-group:nth-child(2) {
   animation-delay: 0.16s;
 }
-
 .form-label {
   display: flex;
   align-items: center;
@@ -244,14 +208,10 @@
   font-weight: 700;
   gap: 8px;
 }
-
 .form-icon {
   color: var(--login-green-light);
   font-size: 14px;
 }
-
-/* Entradas */
-
 .input-wrapper {
   position: relative;
   display: flex;
@@ -265,17 +225,14 @@
     background 0.2s ease,
     box-shadow 0.2s ease;
 }
-
 .input-wrapper:hover {
   border-color: #b5cece;
 }
-
 .input-wrapper:focus-within {
   background: #ffffff;
   border-color: var(--login-green-light);
   box-shadow: 0 0 0 4px rgba(27, 111, 111, 0.1);
 }
-
 .input-icon {
   position: absolute;
   left: 16px;
@@ -283,7 +240,6 @@
   font-size: 15px;
   pointer-events: none;
 }
-
 .form-input {
   width: 100%;
   min-width: 0;
@@ -297,18 +253,13 @@
   border-radius: 11px;
   outline: none;
 }
-
 .form-input::placeholder {
   color: #9aa8b3;
   opacity: 1;
 }
-
 .input-wrapper:has(.eye-btn) .form-input {
   padding-right: 55px;
 }
-
-/* Mostrar u ocultar contraseña */
-
 .eye-btn {
   position: absolute;
   right: 7px;
@@ -337,9 +288,6 @@
   outline: 2px solid var(--login-green-light);
   outline-offset: 2px;
 }
-
-/* Opciones */
-
 .options {
   display: flex;
   align-items: center;
@@ -417,9 +365,6 @@
 .forgot-icon {
   font-size: 13px;
 }
-
-/* Botón de acceso */
-
 .login-btn {
   display: flex;
   align-items: center;
@@ -474,7 +419,6 @@
   font-size: 15px;
 }
 
-/* Mensajes de error */
 
 .error-text {
   display: flex;
@@ -490,9 +434,6 @@
   margin-top: 2px;
   font-size: 12px;
 }
-
-/* Animaciones */
-
 @keyframes login-appear {
   from {
     opacity: 0;
@@ -515,9 +456,6 @@
     transform: scale(1.06);
   }
 }
-
-/* Tabletas */
-
 @media (max-width: 900px) {
   .login-left {
     padding: 35px;
@@ -539,9 +477,6 @@
     font-size: 1.25rem;
   }
 }
-
-/* Móviles */
-
 @media (max-width: 680px) {
   .login-container {
     flex-direction: column;
@@ -610,9 +545,6 @@
     margin: 20px 0;
   }
 }
-
-/* Móviles pequeños */
-
 @media (max-width: 380px) {
   .login-left {
     min-height: 180px;
@@ -636,9 +568,6 @@
     font-size: 13px;
   }
 }
-
-/* Accesibilidad */
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -649,7 +578,6 @@
   }
 }
 
-/* Aviso de error de inicio de sesión */
 .login-alert {
   display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 11px 14px;
   background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; color: #b91c1c; font-size: 13px; font-weight: 600;

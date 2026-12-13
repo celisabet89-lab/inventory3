@@ -3,12 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UserService } from '../services/user.service';
 import { UserFormComponent } from '../user-form/user-form.component';
+import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
+import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, UserFormComponent],
+  imports: [CommonModule, FormsModule, UserFormComponent, PageSizeComponent, PagerComponent, PaginarPipe],
   templateUrl: './user-list.component.html',
   styleUrls: ['./user-list.component.css']
 })
@@ -22,17 +24,16 @@ export class UserListComponent implements OnInit {
   selectedUser: number | null = null;
   isEditMode = false;
 
+  pagina = signal(1);
+  tamano = signal(10);
+
   searchTerm = '';
   filtroRol  = 'TODOS';
-
-  // Roles únicos extraídos del backend (se llenan dinámicamente)
   rolesDisponibles = signal<string[]>([]);
 
   stats = signal({ total: 0, admins: 0, tecnicos: 0, encargados: 0 });
 
   ngOnInit(): void { this.loadUsers(); }
-
-  // Extrae el cargo real de un usuario
   getCargo(u: any): string {
     return (u.rol?.cargo ?? u.profile?.cargo ?? '').trim();
   }
@@ -49,8 +50,7 @@ export class UserListComponent implements OnInit {
 
         this.users.set(data);
 
-        // Extraer roles únicos reales del backend
-        const roles = [...new Set(data.map(u => this.getCargo(u)).filter(c => c !== ''))];
+      const roles = [...new Set(data.map(u => this.getCargo(u)).filter(c => c !== ''))];
         this.rolesDisponibles.set(roles);
 
         this.calcStats(data);
@@ -74,8 +74,7 @@ export class UserListComponent implements OnInit {
   applyFilters(): void {
     let list = [...this.users()];
 
-    // Filtro por búsqueda
-    const t = this.searchTerm.toLowerCase().trim();
+  const t = this.searchTerm.toLowerCase().trim();
     if (t) list = list.filter(u =>
       u.email?.toLowerCase().includes(t) ||
       u.profile?.name?.toLowerCase().includes(t) ||
@@ -83,12 +82,12 @@ export class UserListComponent implements OnInit {
       this.getCargo(u).toLowerCase().includes(t)
     );
 
-    // Filtro por rol — comparación exacta con el cargo real del backend
-    if (this.filtroRol !== 'TODOS') {
+  if (this.filtroRol !== 'TODOS') {
       list = list.filter(u => this.getCargo(u) === this.filtroRol);
     }
 
     this.filteredUsers.set(list);
+    this.pagina.set(1);
   }
 
   openNew():  void { this.isEditMode = false; this.selectedUser = null; this.showForm.set(true); }

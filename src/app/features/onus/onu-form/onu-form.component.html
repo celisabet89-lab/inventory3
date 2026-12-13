@@ -9,10 +9,9 @@
     </button>
   </div>
 
-  <form [formGroup]="onuForm" (ngSubmit)="onSubmit()" class="form-body">
+  <form [formGroup]="onuForm" (ngSubmit)="onSubmit()" (keydown.enter)="onEnter($event)" class="form-body">
     <div class="form-grid">
 
-      <!-- Marca (catálogo de Marcas de ONU) -->
       <div class="field">
         <label class="field-label"><i class="fas fa-tag"></i> Marca *</label>
         <select formControlName="marca" class="field-input" [class.error]="hasError('marca','required')">
@@ -23,15 +22,18 @@
         @if (!marcas().length) { <span class="field-hint">Primero registra marcas en ONUs → Marcas de ONU</span> }
       </div>
 
-      <!-- Modelo -->
       <div class="field">
         <label class="field-label"><i class="fas fa-microchip"></i> Modelo *</label>
-        <input type="text" formControlName="modelo" placeholder="Ej: HG8245H"
-               class="field-input" [class.error]="hasError('modelo','required')" />
+        <select formControlName="modelo" class="field-input" [class.error]="hasError('modelo','required')">
+          <option value="">{{ onuForm.get('marca')?.value ? 'Seleccionar modelo...' : 'Primero elige la marca' }}</option>
+          @for (m of modelos(); track m) { <option [value]="m">{{ m }}</option> }
+        </select>
         @if (hasError('modelo','required')) { <span class="field-error">Obligatorio</span> }
+        @if (onuForm.get('marca')?.value && !modelos().length && !cargandoModelos()) {
+          <span class="field-hint">Esta marca no tiene modelos, regístralos en Modelos de ONU.</span>
+        }
       </div>
 
-      <!-- Serial + escáner -->
       <div class="field">
         <label class="field-label"><i class="fas fa-barcode"></i> Serial *</label>
         <div class="input-with-scanner">
@@ -44,7 +46,6 @@
         @if (hasError('serial','required')) { <span class="field-error">Obligatorio</span> }
       </div>
 
-      <!-- MAC + escáner -->
       <div class="field">
         <label class="field-label"><i class="fas fa-network-wired"></i> Dirección MAC *</label>
         <div class="input-with-scanner">
@@ -62,25 +63,6 @@
         @if (hasError('mac','pattern')) { <span class="field-error">Formato: XX:XX:XX:XX:XX:XX</span> }
       </div>
 
-      <!-- Estado -->
-      <div class="field">
-        <label class="field-label"><i class="fas fa-toggle-on"></i> Estado *</label>
-        <select formControlName="estado" class="field-input">
-          @for (e of estados; track e) { <option [value]="e">{{ e }}</option> }
-        </select>
-      </div>
-
-      <!-- Almacén -->
-      <div class="field">
-        <label class="field-label"><i class="fas fa-warehouse"></i> Almacén</label>
-        <select formControlName="almacen" class="field-input">
-          <option value="">Seleccionar almacén...</option>
-          @for (a of almacenes; track a) { <option [value]="a">{{ a }}</option> }
-        </select>
-        <span class="field-hint">Obligatorio si la ONU queda Disponible.</span>
-      </div>
-
-      <!-- Observaciones -->
       <div class="field full">
         <label class="field-label"><i class="fas fa-comment"></i> Observaciones</label>
         <textarea formControlName="observaciones" rows="2"
@@ -101,7 +83,6 @@
   </form>
 </div>
 
-<!-- MODAL ESCÁNER -->
 @if (scannerOpen()) {
   <div class="scanner-overlay" (click)="closeScanner()">
     <div class="scanner-modal" (click)="$event.stopPropagation()">

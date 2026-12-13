@@ -9,7 +9,6 @@ import { UserService }     from '../../users/services/user.service';
 import { OnuService }      from '../../onus/services/onu.service';
 import { AlertService }    from '../../alerts/services/alert.service';
 import { MovementsService }from '../../stock/services/movements.service';
-import { DeliveryService } from '../../deliveries/services/delivery.service';
 import { ExistingService } from '../../stock/services/existing.service';
 import { MaterialTecnicoService } from '../../products/services/material-tecnico.service';
 
@@ -30,7 +29,6 @@ const ESTADOS_ONU: { clave: string; etiqueta: string; color: string; incluye: st
 
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-/** Fecha local en formato YYYY-MM-DD (evita el desfase de toISOString con la zona horaria). */
 function claveDia(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -50,7 +48,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private onuSvc    = inject(OnuService);
   private alertSvc  = inject(AlertService);
   private movSvc    = inject(MovementsService);
-  private delSvc    = inject(DeliveryService);
   private existSvc  = inject(ExistingService);
   private matSvc    = inject(MaterialTecnicoService);
 
@@ -72,11 +69,9 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
   private datos: Record<string, any[]> = {};
   private vistaLista = false;
 
-  /** Rol del usuario: define qué accesos y tarjetas se muestran. */
   readonly esTecnico = this.auth.rol() === 'TECNICO';
   readonly veAtencion = this.auth.canAccess('/movimientos/alertas');
 
-  /** Solo se muestran los accesos a los que el cargo puede entrar. */
   permitido(ruta: string): boolean { return this.auth.canAccess(ruta); }
 
   private quickTodas = [
@@ -182,7 +177,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     ];
     this.kpis.set(todos.filter(k => this.permitido(k.ruta)));
 
-    // Actividad reciente: los 6 movimientos más nuevos
     const ordenados = [...d['movimientos']].sort((a, b) => String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')));
     this.actividadReciente.set(ordenados.slice(0, 6).map((x, i) => {
       const entrada = x.tipo === 'ENTRADA';
@@ -198,7 +192,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       };
     }));
 
-    // ONUs por estado
     this.onusPorEstado.set(ESTADOS_ONU
       .map(e => ({
         etiqueta: e.etiqueta, color: e.color,
@@ -207,7 +200,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
       .filter(e => e.cantidad > 0));
 
     this.loading.set(false);
-    // Los gráficos se dibujan cuando el lienzo ya está en pantalla
     setTimeout(() => this.dibujar(), 0);
   }
 
@@ -254,7 +246,6 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Id del usuario con sesión (para que el técnico vea solo sus materiales). */
   private miId(): number | undefined {
     const u: any = this.currentUser();
     return u?.idUser ?? u?.idUsuario ?? u?.userId ?? u?.id;

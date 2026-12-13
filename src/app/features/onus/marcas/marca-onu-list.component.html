@@ -10,6 +10,7 @@
     <div class="buscar">
       <input type="text" aria-label="Buscar marca" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" name="buscar" placeholder="Buscar marca..." />
     </div>
+    <button type="button" class="btn-nuevo" (click)="nueva()"><i class="fas fa-plus"></i> Nueva marca</button>
   </div>
 
   @if (formAbierto()) {
@@ -21,10 +22,10 @@
           <label for="m-nombre">Nombre <span class="req">*</span></label>
           <input id="m-nombre" type="text" [(ngModel)]="form.nombre" name="m-nombre" placeholder="Ej: Huawei" (keyup.enter)="guardar()" />
         </div>
-        <div class="campo">
-          <label for="m-desc">Descripción</label>
-          <input id="m-desc" type="text" [(ngModel)]="form.descripcion" name="m-desc" placeholder="Opcional" (keyup.enter)="guardar()" />
-        </div>
+      </div>
+      <div class="campo">
+        <label for="m-dir">Dirección</label>
+        <input id="m-dir" type="text" [(ngModel)]="form.direccion" name="m-dir" placeholder="Opcional" (keyup.enter)="guardar()" />
       </div>
       <div class="form-btns">
         <button type="button" class="btn-cerrar" (click)="cancelar()"><i class="fas fa-times"></i> Cancelar</button>
@@ -49,11 +50,12 @@
           <div class="cat-body">
             <h4 class="cat-nombre">{{ m.nombre }}</h4>
             <span class="cat-id">Cod {{ m.id }}</span>
-            @if (m.descripcion) { <span class="cat-desc">{{ m.descripcion }}</span> }
+            @if (m.direccion) { <span class="cat-desc"><i class="fas fa-location-dot"></i> {{ m.direccion }}</span> }
           </div>
           <div class="cat-actions">
-            <button type="button" class="btn-ic edit" (click)="editar(m)" title="Editar" aria-label="Editar marca"><i class="fas fa-edit"></i></button>
-            <button type="button" class="btn-ic del" (click)="eliminar(m)" title="Eliminar" aria-label="Eliminar marca"><i class="fas fa-trash"></i></button>
+            <button type="button" class="accion editar" (click)="editar(m)" title="Editar" aria-label="Editar marca"><i class="fas fa-pen-to-square"></i></button>
+            <button type="button" class="accion editar" (click)="cambiarDireccion(m)" title="Cambiar solo la dirección" aria-label="Cambiar dirección"><i class="fas fa-location-dot"></i></button>
+            <button type="button" class="accion eliminar" (click)="eliminar(m)" title="Eliminar" aria-label="Eliminar marca"><i class="fas fa-trash"></i></button>
           </div>
         </div>
       }

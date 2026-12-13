@@ -1,22 +1,14 @@
 import Swal from 'sweetalert2';
 import { LOGO_REPORTE } from '../exportar/logo';
-
-/**
- * Recibo imprimible único para todo el sistema (cobros, pagos, entrega de materiales…).
- * Se abre en una ventana nueva y lanza la impresión. Tamaño carta, color #1B6F6F.
- */
-
 export interface ReciboDato {
   etiqueta: string;
   valor: string | number | null | undefined;
-  /** ocupa las dos columnas */
   ancho?: boolean;
 }
 
 export interface ReciboTabla {
   titulo: string;
   columnas: { texto: string; num?: boolean }[];
-  /** cada celda ya viene como texto plano (aquí se escapa) */
   filas: (string | number | null | undefined)[][];
   vacio?: string;
 }
@@ -24,27 +16,21 @@ export interface ReciboTabla {
 export interface ReciboTotal {
   etiqueta: string;
   valor: string;
-  /** línea final destacada */
   destacado?: boolean;
 }
 
 export interface ReciboOpciones {
-  /** COBRO, PAGO… se muestra grande bajo el logo */
   titulo: string;
   numero: string | number;
   fecha?: string;
   datos: ReciboDato[];
   tablas: ReciboTabla[];
   totales?: ReciboTotal[];
-  /** Importe en número para escribirlo con letras (opcional) */
   montoLetras?: number;
-  /** Texto de la línea «Son: …» (por defecto bolivianos) */
   moneda?: string;
   observaciones?: string;
-  /** Sello diagonal (p. ej. ANULADO, PAGADO) */
   sello?: { texto: string; tipo: 'ok' | 'warn' | 'bad' };
   firmas?: [string, string];
-  /** Quién emite el documento */
   emitidoPor?: string;
 }
 
@@ -56,8 +42,6 @@ export function escaparHtml(valor: unknown): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-
-/** 1250.5 → «MIL DOSCIENTOS CINCUENTA 50/100 BOLIVIANOS» */
 export function montoEnLetras(monto: number, moneda = 'BOLIVIANOS'): string {
   const n = Math.max(0, Math.round((Number(monto) || 0) * 100));
   const entero = Math.floor(n / 100);
@@ -225,8 +209,6 @@ body { width: 80mm; font-family: 'Courier New', Consolas, monospace; font-size: 
 .pie { text-align: center; font-size: 10px; margin-top: 3mm; }
 .pie p { margin: 1px 0; }
 `;
-
-/** Ticket de 80 mm para impresoras térmicas (cobros, pagos, entregas…), con el logo de la empresa. */
 export function construirTicketHtml(o: ReciboOpciones): string {
   const e = escaparHtml;
   const emitido = o.fecha ?? new Date().toLocaleString('es-BO');
@@ -293,8 +275,6 @@ export function construirTicketHtml(o: ReciboOpciones): string {
 <script>window.onload = function () { window.focus(); setTimeout(function () { window.print(); }, 300); };<\/script>
 </body></html>`;
 }
-
-/** Pregunta cómo se quiere el documento: ticket para impresora térmica o PDF/carta. */
 export async function elegirFormatoRecibo(): Promise<FormatoRecibo | null> {
   const r = await Swal.fire({
     title: 'Imprimir recibo',
@@ -328,19 +308,12 @@ function abrirVentana(html: string, ancho: number): void {
   ventana.document.write(html);
   ventana.document.close();
 }
-
-/**
- * Imprime un recibo. Si no se indica el formato, pregunta: «termico» (ticket de 80 mm,
- * para la impresora de facturas) o «pdf» (hoja carta, para guardar como PDF).
- */
 export async function imprimirRecibo(o: ReciboOpciones, formato?: FormatoRecibo): Promise<void> {
   const f = formato ?? await elegirFormatoRecibo();
   if (!f) return;
   if (f === 'termico') abrirVentana(construirTicketHtml(o), 380);
   else abrirVentana(construirReciboHtml(o), 900);
 }
-
-/** «Nombre Apellido (Cargo)» del usuario que tiene la sesión abierta. */
 export function usuarioEmisor(): string {
   try {
     const u = JSON.parse(localStorage.getItem('user') ?? 'null');

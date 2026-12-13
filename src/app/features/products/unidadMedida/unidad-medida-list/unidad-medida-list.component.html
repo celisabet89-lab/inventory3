@@ -7,6 +7,7 @@
         <span class="header-sub">Define las unidades con las que se miden tus productos</span>
       </div>
     </div>
+    <button type="button" class="btn-nuevo" (click)="openNew()"><i class="fa-solid fa-plus"></i> Nueva unidad</button>
   </div>
 
   @if (showForm) {
@@ -70,10 +71,10 @@
             <span class="cat-id">Abrev: <strong>{{ u.abreviatura }}</strong></span>
           </div>
           <div class="cat-actions">
-            <button type="button" class="btn-ic edit" (click)="openEdit(u)" title="Editar" aria-label="Editar">
+            <button type="button" class="accion editar" (click)="openEdit(u)" title="Editar" aria-label="Editar">
               <i class="fa-solid fa-pen-to-square"></i>
             </button>
-            <button type="button" class="btn-ic del" (click)="eliminar(u)" title="Eliminar" aria-label="Eliminar">
+            <button type="button" class="accion eliminar" (click)="eliminar(u)" title="Eliminar" aria-label="Eliminar">
               <i class="fa-solid fa-trash"></i>
             </button>
           </div>

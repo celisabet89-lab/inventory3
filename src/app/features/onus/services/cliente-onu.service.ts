@@ -33,6 +33,16 @@ export class ClienteOnuService {
   getAll(): Observable<ClienteOnu[]> {
     return this.http.get<ClienteOnu[]>(this.api);
   }
+  buscar(q: string): Observable<ClienteOnu[]> {
+    return this.http.get<ClienteOnu[]>(`${this.api}/buscar`, { params: { q } });
+  }
+  existe(ci: string, contrato: number | null | undefined, excluirId?: number): Observable<{ ci?: string; contrato?: string; duplicado: boolean }> {
+    const params: Record<string, string> = {};
+    if (ci) params['ci'] = ci;
+    if (contrato) params['contrato'] = String(contrato);
+    if (excluirId) params['excluirId'] = String(excluirId);
+    return this.http.get<{ ci?: string; contrato?: string; duplicado: boolean }>(`${this.api}/existe`, { params });
+  }
 
   create(datos: ClienteOnu): Observable<ClienteOnu> {
     return this.http.post<ClienteOnu>(this.api, datos);

@@ -5,10 +5,10 @@
       <h2>Reportes</h2>
       <span class="header-sub">Elige el reporte, ajusta los filtros y descárgalo en PDF o Excel</span>
     </div>
+    <a routerLink="/reportes/consumo" class="rep-tipo" style="margin-left:auto;text-decoration:none"><i class="fas fa-chart-pie"></i> Consumo por usuario</a>
   </header>
 
   <section class="card rep-card" aria-label="Generador de reportes">
-    <!-- 1. Tipo -->
     <div class="rep-bloque">
       <span class="rep-etq">Reporte</span>
       <div class="rep-tipos" role="radiogroup" aria-label="Tipo de reporte">
@@ -22,25 +22,24 @@
       </div>
     </div>
 
-    <!-- 2. Filtros en una sola fila -->
     <div class="rep-bloque">
       <span class="rep-etq">Filtros</span>
       <div class="rep-filtros">
-        @if (info.esListado) {
+        @if (info.esListado && !info.conFecha) {
           <span class="rep-nota"><i class="fas fa-circle-info" aria-hidden="true"></i> Listado completo, sin fechas</span>
         } @else if (info.soloHasta) {
           <label class="rep-campo">
             <span>Hasta</span>
-            <input type="month" [(ngModel)]="filtros.hasta" name="hasta" />
+            <input type="date" [(ngModel)]="filtros.hasta" name="hasta" />
           </label>
         } @else {
           <label class="rep-campo">
-            <span>Desde</span>
-            <input type="month" [(ngModel)]="filtros.desde" name="desde" />
+            <span>{{ info.esListado ? 'Registrado desde' : 'Desde' }}</span>
+            <input type="date" [(ngModel)]="filtros.desde" name="desde" [max]="filtros.hasta || null" />
           </label>
           <label class="rep-campo">
-            <span>Hasta</span>
-            <input type="month" [(ngModel)]="filtros.hasta" name="hasta" />
+            <span>{{ info.esListado ? 'Registrado hasta' : 'Hasta' }}</span>
+            <input type="date" [(ngModel)]="filtros.hasta" name="hasta" [min]="filtros.desde || null" />
           </label>
         }
 
@@ -79,7 +78,6 @@
       </div>
     </div>
 
-    <!-- 3. Generar -->
     <div class="rep-salida">
       <div class="rep-preview" aria-live="polite">
         <span class="rep-preview-ic"><i class="fas" [class]="'fas ' + iconos[tipo]" aria-hidden="true"></i></span>

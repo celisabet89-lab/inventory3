@@ -18,15 +18,13 @@ export class MarcaOnuListComponent implements OnInit {
   busqueda = signal('');
   cargando = signal(false);
   guardando = signal(false);
-
   formAbierto = signal(false);
   editandoId: number | null = null;
-  form: MarcaOnu = { nombre: '', descripcion: '' };
-
+  form: MarcaOnu = { nombre: '', descripcion: '', direccion: '' };
   filtradas = computed(() => {
     const t = this.busqueda().toLowerCase().trim();
     return this.marcas()
-      .filter(m => !t || `${m.nombre} ${m.descripcion ?? ''}`.toLowerCase().includes(t))
+      .filter(m => !t || `${m.nombre} ${m.descripcion ?? ''} ${m.direccion ?? ''}`.toLowerCase().includes(t))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   });
 
@@ -42,7 +40,7 @@ export class MarcaOnuListComponent implements OnInit {
 
   nueva(): void {
     this.editandoId = null;
-    this.form = { nombre: '', descripcion: '' };
+    this.form = { nombre: '', descripcion: '', direccion: '' };
     this.formAbierto.set(true);
   }
 
@@ -73,6 +71,20 @@ export class MarcaOnuListComponent implements OnInit {
         this.guardando.set(false);
         Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: mensajeError(err) });
       }
+    });
+  }
+
+  cambiarDireccion(m: MarcaOnu): void {
+    Swal.fire({
+      title: 'Cambiar dirección', text: m.nombre, input: 'text', inputValue: m.direccion ?? '',
+      inputPlaceholder: 'Nueva dirección', showCancelButton: true,
+      confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar', confirmButtonColor: '#1b6f6f'
+    }).then(r => {
+      if (!r.isConfirmed || !m.id) return;
+      this.svc.cambiarDireccion(m.id, String(r.value ?? '')).subscribe({
+        next: () => { Swal.fire({ icon: 'success', title: 'Dirección actualizada', timer: 1300, showConfirmButton: false }); this.cargar(); },
+        error: err => Swal.fire({ icon: 'error', title: 'No se pudo actualizar', text: mensajeError(err) })
+      });
     });
   }
 

@@ -1,7 +1,3 @@
-/*
-  src/app/features/products/product-scanner/product-scanner.component.css
-*/
-
 .scanner-container {
   min-height: calc(100vh - 64px);
   background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
@@ -9,10 +5,6 @@
   position: relative;
   overflow: hidden;
 }
-
-/* ============================================
-   ENCABEZADO
-   ============================================ */
 .scanner-header {
   background: rgba(255, 255, 255, 0.95);
   padding: 15px 20px;
@@ -48,10 +40,6 @@
   background: #dc2626;
   transform: scale(1.1);
 }
-
-/* ============================================
-   CÁMARA
-   ============================================ */
 .camera-container {
   margin: 20px;
   border-radius: 16px;
@@ -109,8 +97,6 @@
   background: #1d4ed8;
   transform: scale(1.05);
 }
-
-/* Video */
 .video-wrapper {
   position: relative;
   width: 100%;
@@ -126,8 +112,6 @@
 .scanner-canvas {
   display: none;
 }
-
-/* Overlay de escaneo */
 .scan-overlay {
   position: absolute;
   top: 0;
@@ -201,10 +185,6 @@
   align-items: center;
   gap: 10px;
 }
-
-/* ============================================
-   PRODUCTO ACTUAL
-   ============================================ */
 .product-info {
   margin: 20px;
   background: white;
@@ -256,9 +236,6 @@
   font-size: 14px;
 }
 
-/* ============================================
-   HISTORIAL
-   ============================================ */
 .scan-history {
   margin: 20px;
   background: white;
@@ -365,10 +342,6 @@
   font-size: 11px;
   font-weight: 600;
 }
-
-/* ============================================
-   BOTONES DE ACCIÓN
-   ============================================ */
 .action-buttons {
   position: fixed;
   bottom: 20px;
@@ -414,10 +387,6 @@
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
 }
-
-/* ============================================
-   ANIMACIONES
-   ============================================ */
 @keyframes slideIn {
   from {
     opacity: 0;
@@ -437,10 +406,6 @@
     opacity: 0.5;
   }
 }
-
-/* ============================================
-   RESPONSIVE
-   ============================================ */
 @media (max-width: 768px) {
   .scanner-header h1 {
     font-size: 18px;

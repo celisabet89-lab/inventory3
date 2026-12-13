@@ -51,7 +51,6 @@ export class ClientFormComponent implements OnInit, OnChanges {
       zona:          [''],
       estado:        ['ACTIVO'],
       observaciones: [''],
-      // FIX: idLugarVenta — campo exacto del ClienteRequest
       idLugarVenta:  [null]
     });
     this.resetForm();
@@ -66,6 +65,7 @@ export class ClientFormComponent implements OnInit, OnChanges {
     });
     this.form.markAsPristine();
     this.form.markAsUntouched();
+    this.ajustarTelefono();
 
     if (this.isEdit && this.client) {
       this.form.patchValue({
@@ -78,7 +78,6 @@ export class ClientFormComponent implements OnInit, OnChanges {
         zona:          this.client.zona          || '',
         estado:        this.client.estado        || 'ACTIVO',
         observaciones: this.client.observaciones || '',
-        // Extraer ID del objeto anidado si el backend lo devuelve así
         idLugarVenta:  this.client.lugarVenta?.idLugarVenta
           ?? this.client.idLugarVenta
           ?? null
@@ -116,6 +115,14 @@ export class ClientFormComponent implements OnInit, OnChanges {
     return 'Valor inválido';
   }
 
+  private ajustarTelefono(): void {
+    const c = this.form.get('telefono');
+    if (!c) return;
+    const exigir = !this.isEdit || !!this.client?.telefono;
+    c.setValidators(exigir ? [Validators.required, Validators.pattern(/^\d{6,15}$/)] : [Validators.pattern(/^\d{6,15}$/)]);
+    c.updateValueAndValidity({ emitEvent: false });
+  }
+
   getLugarSeleccionado(): any {
     const id = this.form.value.idLugarVenta;
     return id ? this.lugares().find(l => l.idLugarVenta == id) ?? null : null;
@@ -126,7 +133,6 @@ export class ClientFormComponent implements OnInit, OnChanges {
     this.saving.set(true);
 
     const v = this.form.value;
-    // FIX: body usa los campos exactos de ClienteRequest
     const body = {
       nombre:        v.nombre,
       apellido:      v.apellido,

@@ -13,5 +13,4 @@ export class AlertService {
   update(id: number, data: any): Observable<any>   { return this.http.put<any>(`${this.api}/${id}`, data); }
   delete(id: number):            Observable<void>  { return this.http.delete<void>(`${this.api}/${id}`); }
   checkStock():                  Observable<any[]> { return this.http.get<any[]>(`${this.api}/check-stock`); }
-  orderSupplier(data: any):      Observable<any>   { return this.http.post<any>(`${this.api}/order-supplier`, data); }
 }

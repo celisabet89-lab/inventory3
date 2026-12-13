@@ -26,12 +26,6 @@ export class LugarVentaListComponent implements OnInit {
   editId: number | null = null;
 
   nombre = '';
-  direccion = '';
-  zona = '';
-  ciudad = '';
-  telefono = '';
-  referencia = '';
-  estado = 'ACTIVO';
   errorMsg = '';
 
   get lugaresFiltrados(): any[] {
@@ -43,11 +37,6 @@ export class LugarVentaListComponent implements OnInit {
 
       const valores = [
         lugar.nombre,
-        lugar.direccion,
-        lugar.zona,
-        lugar.ciudad,
-        lugar.telefono,
-        lugar.referencia
       ];
 
       const coincideBusqueda = !termino ||
@@ -59,17 +48,6 @@ export class LugarVentaListComponent implements OnInit {
     });
   }
 
-  ubicacion(l: any): string {
-    return [l?.ciudad, l?.zona].filter(v => !!v).join(' · ');
-  }
-
-  get totalActivos(): number {
-    return this.lugares().filter(l => (l.estado ?? 'ACTIVO') === 'ACTIVO').length;
-  }
-
-  get totalInactivos(): number {
-    return this.lugares().filter(l => l.estado === 'INACTIVO').length;
-  }
 
   ngOnInit(): void {
     this.load();
@@ -98,40 +76,24 @@ export class LugarVentaListComponent implements OnInit {
     this.isEdit = false;
     this.editId = null;
     this.nombre = '';
-    this.direccion = '';
-    this.zona = '';
-    this.ciudad = '';
-    this.telefono = '';
-    this.referencia = '';
-    this.estado = 'ACTIVO';
     this.errorMsg = '';
     this.showForm = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   openEdit(lugar: any): void {
     this.isEdit = true;
     this.editId = lugar.idLugarVenta;
     this.nombre = lugar.nombre ?? '';
-    this.direccion = lugar.direccion ?? '';
-    this.zona = lugar.zona ?? '';
-    this.ciudad = lugar.ciudad ?? '';
-    this.telefono = lugar.telefono ?? '';
-    this.referencia = lugar.referencia ?? '';
-    this.estado = lugar.estado ?? 'ACTIVO';
     this.errorMsg = '';
     this.showForm = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   cancel(): void {
     this.showForm = false;
     this.errorMsg = '';
     this.nombre = '';
-    this.direccion = '';
-    this.zona = '';
-    this.ciudad = '';
-    this.telefono = '';
-    this.referencia = '';
-    this.estado = 'ACTIVO';
   }
 
   guardar(): void {
@@ -157,13 +119,7 @@ export class LugarVentaListComponent implements OnInit {
     this.errorMsg = '';
 
     const body = {
-      nombre: nombreLimpio,
-      direccion: this.direccion.trim(),
-      zona: this.zona.trim(),
-      ciudad: this.ciudad.trim(),
-      telefono: this.telefono.trim(),
-      referencia: this.referencia.trim(),
-      estado: this.estado
+      nombre: nombreLimpio
     };
 
     const operacion = this.isEdit && this.editId !== null
@@ -193,7 +149,6 @@ export class LugarVentaListComponent implements OnInit {
     });
   }
 
-  /** Activa o desactiva el lugar (conserva el resto de sus datos). */
   toggleEstado(lugar: any): void {
     const nuevo = lugar.estado === 'INACTIVO' ? 'ACTIVO' : 'INACTIVO';
     const accion = nuevo === 'ACTIVO' ? 'activar' : 'desactivar';
@@ -204,8 +159,7 @@ export class LugarVentaListComponent implements OnInit {
     }).then(r => {
       if (!r.isConfirmed) return;
       const body = {
-        nombre: lugar.nombre, direccion: lugar.direccion ?? '', zona: lugar.zona ?? '', ciudad: lugar.ciudad ?? '',
-        telefono: lugar.telefono ?? '', referencia: lugar.referencia ?? '', estado: nuevo
+        nombre: lugar.nombre, estado: nuevo
       };
       this.svc.update(Number(lugar.idLugarVenta), body).subscribe({
         next: () => this.load(),

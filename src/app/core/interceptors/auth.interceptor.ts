@@ -35,12 +35,10 @@ export class AuthInterceptor implements HttpInterceptor {
 
         if (error.status === 401) {
           console.warn('🔑 Token inválido o expirado');
-          // Limpiar tokens
           localStorage.removeItem('token');
           sessionStorage.removeItem('token');
           localStorage.removeItem('user');
 
-          // Redirigir al login
           Swal.fire({
             icon: 'warning',
             title: 'Sesión expirada',

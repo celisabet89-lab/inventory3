@@ -1,8 +1,5 @@
-/* Estilos comunes de las pantallas de operaciones de ONU (asignar, recojo, mantenimiento) */
 :host { display: block; }
-
 .onu-page { padding: 24px; background: #f3f4f6; min-height: calc(100vh - 64px); box-sizing: border-box; width: 100%; }
-
 .page-header {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   background: #fff; padding: 18px 24px; border-radius: 12px;

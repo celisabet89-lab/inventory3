@@ -4,7 +4,6 @@
   color: #172554;
   font-family: 'Segoe UI', Arial, sans-serif;
 }
-
 .users-page {
   width: 100%;
   min-height: 100%;
@@ -12,7 +11,6 @@
   box-sizing: border-box;
   background: #f1f5f9;
 }
-
 .page-header {
   display: flex;
   align-items: center;
@@ -25,14 +23,12 @@
   border-radius: 16px;
   box-shadow: 0 4px 14px rgba(23, 37, 84, 0.04);
 }
-
 .header-left {
   display: flex;
   align-items: center;
   gap: 15px;
   min-width: 0;
 }
-
 .header-icon {
   display: flex;
   align-items: center;
@@ -45,7 +41,6 @@
   background: #ccfbf1;
   font-size: 23px;
 }
-
 .page-header h2 {
   margin: 0 0 5px;
   color: #172554;
@@ -53,13 +48,11 @@
   font-weight: 750;
   letter-spacing: -0.4px;
 }
-
 .header-sub {
   color: #64748b;
   font-size: 13px;
   line-height: 1.5;
 }
-
 .btn-nuevo {
   display: inline-flex;
   align-items: center;
@@ -77,21 +70,16 @@
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
 }
-
 .btn-nuevo:hover {
   transform: translateY(-2px);
   box-shadow: 0 7px 16px rgba(15, 118, 110, 0.22);
 }
-
-/* ESTADÍSTICAS */
-
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 22px;
 }
-
 .stat-card {
   position: relative;
   display: flex;
@@ -107,28 +95,22 @@
   border-left: 4px solid #94a3b8;
   transition: transform 0.2s, box-shadow 0.2s;
 }
-
 .stat-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(23, 37, 84, 0.07);
 }
-
 .stat-card.s-total {
   border-left-color: #1b6f6f;
 }
-
 .stat-card.s-admin {
   border-left-color: #1b6f6f;
 }
-
 .stat-card.s-tec {
   border-left-color: #1b6f6f;
 }
-
 .stat-card.s-enc {
   border-left-color: #0f766e;
 }
-
 .stat-icon {
   display: flex;
   align-items: center;
@@ -141,22 +123,18 @@
   background: #f1f5f9;
   font-size: 20px;
 }
-
 .s-admin .stat-icon {
   color: #7c3aed;
   background: #ede9fe;
 }
-
 .s-tec .stat-icon {
   color: #d97706;
   background: #fef3c7;
 }
-
 .s-enc .stat-icon {
   color: #0f766e;
   background: #ccfbf1;
 }
-
 .stat-val {
   margin: 0 0 4px;
   color: #172554;
@@ -164,23 +142,18 @@
   font-weight: 800;
   line-height: 1.1;
 }
-
 .stat-lbl {
   margin: 0;
   color: #64748b;
   font-size: 12px;
   font-weight: 500;
 }
-
-/* BUSCADOR Y FILTROS */
-
 .bar-filtros {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 18px;
 }
-
 .search-wrap {
   display: flex;
   align-items: center;
@@ -194,17 +167,14 @@
   background: #fff;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
-
 .search-wrap:focus-within {
   border-color: #0f766e;
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.09);
 }
-
 .search-wrap i {
   color: #0f766e;
   font-size: 14px;
 }
-
 .search-in {
   width: 100%;
   min-width: 0;
@@ -216,11 +186,9 @@
   font-family: inherit;
   font-size: 13px;
 }
-
 .search-in::placeholder {
   color: #94a3b8;
 }
-
 .f-sel {
   min-width: 180px;
   min-height: 44px;
@@ -234,15 +202,10 @@
   font-size: 13px;
   cursor: pointer;
 }
-
 .f-sel:focus {
   border-color: #0f766e;
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.09);
 }
-
-/* TABLA */
-/* Tabla */
-
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -251,14 +214,12 @@
   background: #fff;
   box-shadow: 0 4px 14px rgba(16, 47, 53, 0.045);
 }
-
 .usr-table {
   width: 100%;
   min-width: 790px;
   border-collapse: separate;
   border-spacing: 0;
 }
-
 .usr-table th {
   padding: 15px 16px;
   background: #164b4d;
@@ -268,7 +229,6 @@
   text-align: left;
   white-space: nowrap;
 }
-
 .usr-table td {
   padding: 14px 16px;
   border-bottom: 1px solid #edf3f2;
@@ -276,36 +236,27 @@
   font-size: 13px;
   vertical-align: middle;
 }
-
 .usr-table tbody tr:last-child td {
   border-bottom: none;
 }
-
 .usr-table tbody tr {
   transition: background 0.15s;
 }
-
 .usr-table tbody tr:hover td {
   background: #f0faf8;
 }
-
 .tc {
   text-align: center;
 }
-
 .gray {
   color: #718584 !important;
 }
-
-/* Avatar y nombre */
-
 .usr-cell {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 160px;
 }
-
 .usr-avatar {
   display: flex;
   align-items: center;
@@ -320,15 +271,11 @@
   font-size: 13px;
   font-weight: 800;
 }
-
 .usr-nombre {
   color: #173c3b;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-
-/* Etiquetas de roles */
-
 .rol-badge {
   display: inline-block;
   padding: 6px 10px;
@@ -339,7 +286,6 @@
   font-size: 11px;
   font-weight: 700;
 }
-
 .badge-admin,
 .badge-tec,
 .badge-enc,
@@ -348,16 +294,12 @@
   background: #e0f5f1;
   color: #155e59;
 }
-
-/* Botones de acciones */
-
 .acc-cell {
   display: flex;
   align-items: center;
   gap: 7px;
   white-space: nowrap;
 }
-
 .btn-ac {
   display: inline-flex;
   align-items: center;
@@ -370,33 +312,25 @@
   cursor: pointer;
   transition: transform 0.2s, background 0.2s;
 }
-
 .btn-ac:hover {
   transform: translateY(-2px);
 }
-
 .btn-ac.edit {
   border-color: #b9e6de;
   background: #e5f7f3;
   color: #176a63;
 }
-
 .btn-ac.edit:hover {
   background: #c7eee7;
 }
-
 .btn-ac.del {
   border-color: #fecaca;
   background: #fef2f2;
   color: #dc2626;
 }
-
 .btn-ac.del:hover {
   background: #fee2e2;
 }
-
-/* Cargando y vacío */
-
 .empty-st {
   display: flex;
   flex-direction: column;
@@ -409,18 +343,13 @@
   font-size: 14px;
   text-align: center;
 }
-
 .empty-st > i {
   color: #1b6f6f;
   font-size: 28px;
 }
-
 .empty-st p {
   margin: 0;
 }
-
-/* Modal */
-
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -432,7 +361,6 @@
   background: rgba(16, 47, 53, 0.65);
   backdrop-filter: blur(4px);
 }
-
 .modal-box {
   width: 100%;
   max-width: 560px;
@@ -443,15 +371,11 @@
   background: #fff;
   box-shadow: 0 22px 60px rgba(16, 47, 53, 0.25);
 }
-
-/* Responsive */
-
 @media (max-width: 1000px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
 @media (max-width: 600px) {
   .users-page {
     padding: 12px;
@@ -462,48 +386,38 @@
     flex-direction: column;
     padding: 17px;
   }
-
   .header-icon {
     width: 43px;
     height: 43px;
     font-size: 20px;
   }
-
   .page-header h2 {
     font-size: 20px;
   }
-
   .btn-nuevo {
     width: 100%;
   }
-
   .stats-grid {
     gap: 10px;
   }
-
   .stat-card {
     gap: 9px;
     padding: 12px;
   }
-
   .stat-icon {
     width: 35px;
     height: 35px;
     font-size: 16px;
   }
-
   .stat-val {
     font-size: 21px;
   }
-
   .stat-lbl {
     font-size: 11px;
   }
-
   .bar-filtros {
     flex-direction: column;
   }
-
   .search-wrap,
   .f-sel {
     width: 100%;
@@ -520,3 +434,4 @@
     max-height: calc(100vh - 20px);
   }
 }
+

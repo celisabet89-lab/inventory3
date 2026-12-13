@@ -12,7 +12,6 @@
 .bitacora { white-space: pre-line; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font-size: 13px; max-height: 220px; overflow: auto; }
 .mini { font-size: 12px; color: #6b7280; }
 
-/* Entrega de varios materiales */
 .mat-agregar { display: grid; grid-template-columns: 1fr 1.4fr 110px auto; gap: 12px; align-items: end; margin-top: 4px; }
 .mat-btn { height: 40px; white-space: nowrap; }
 .carrito { margin-top: 14px; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
@@ -32,17 +31,8 @@
 
 .modal-ancho { max-width: 760px; width: 94vw; }
 .modal-ancho .modal-body { max-height: 70vh; overflow-y: auto; }
-
-/* varias líneas de material dentro de una sola fila de entrega */
-.sub { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-.sub.num { justify-content: flex-end; }
-.sub + .sub { border-top: 1px dashed #e5e7eb; }
-td.num .sub { justify-content: flex-end; }
-
 .onu-acciones { display: flex; gap: 8px; padding: 8px 10px; flex-wrap: wrap; }
 .onu-acciones input { flex: 1 1 260px; }
-
-/* ── Tabla más presentable (cabecera, filas, espaciado) ── */
 .sl-table-wrap { border: 0; border-radius: 14px; box-shadow: 0 2px 14px rgba(15, 23, 42, .08); overflow: hidden; overflow-x: auto; }
 .sl-table { font-size: 14px; }
 .sl-table thead th {
@@ -55,8 +45,6 @@ td.num .sub { justify-content: flex-end; }
 .sl-table tbody td:first-child { font-weight: 700; color: #0f4f4f; }
 .sl-table .badge { padding: 5px 12px; font-size: 12px; border-radius: 99px; font-weight: 700; }
 .sl-table .btn-ic { width: 34px; height: 34px; border-radius: 9px; }
-
-/* MAC segmentada (igual que en el formulario de ONU) */
 .mac-fila { display: flex; gap: 8px; padding: 8px 10px; align-items: stretch; }
 .mac-input-container { display: flex; align-items: center; gap: 2px; background: #f9fafb; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 0 10px; flex: 1; min-width: 0; }
 .mac-input-container:focus-within { border-color: #1b6f6f; box-shadow: 0 0 0 3px rgba(27, 111, 111, .12); background: #fff; }
@@ -66,11 +54,46 @@ td.num .sub { justify-content: flex-end; }
 .btn-scanner { width: 46px; border: 0; border-radius: 10px; background: #1b6f6f; color: #fff; font-size: 17px; cursor: pointer; }
 .btn-scanner:hover { background: #145757; }
 .scan-video { width: 100%; max-height: 320px; border-radius: 10px; background: #000; }
-
-/* MAC dentro de la ventana de ONU's: cajas ordenadas */
 .mac-fila { gap: 10px; }
 .mac-input-container { justify-content: center; gap: 6px; background: #fff; padding: 8px 12px; }
 .mac-input-container .mac-part { width: 46px; max-width: 46px; height: 42px; padding: 0; border: 1.5px solid #d1d5db; border-radius: 8px; background: #f9fafb; font-size: 16px; }
 .mac-input-container .mac-part:focus { border-color: #1b6f6f; background: #fff; box-shadow: 0 0 0 3px rgba(27, 111, 111, .15); }
 .mac-input-container .mac-separator { font-size: 18px; }
 .btn-scanner { width: 52px; border-radius: 10px; }
+.grupo { border-top: 2px solid #dbe7e7; }
+.sl-table .celda-grupo { vertical-align: top; background: #fafcfc; border-right: 1px solid #eef2f2; }
+.sl-table tbody.grupo td { vertical-align: middle; padding-top: 10px; padding-bottom: 10px; }
+.sl-table tbody.grupo:hover td { background: #f3fafa; }
+.mini { font-size: 11.5px; color: #6b7280; margin-top: 2px; }
+.prod-cell { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.pendiente-alto { color: #b45309; }
+.acc-btns { display: flex; flex-wrap: wrap; gap: 4px; min-width: 112px; }
+.resumen-mt { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+.res-item { flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid #1b6f6f; border-radius: 12px; }
+.res-item span { font-size: 12px; color: #6b7280; }
+.res-item b { font-size: 22px; color: #0f4f4f; }
+.res-item.alerta { border-left-color: #f59e0b; }
+.res-item.alerta b { color: #b45309; }
+.stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .stats-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.usr-table .num { text-align: right; }
+.usr-table .celda-grupo { vertical-align: top; background: #fafcfc; border-right: 1px solid #eef2f2; }
+.usr-table tbody.grupo td { vertical-align: middle; }
+.usr-table .vacio-fila { text-align: center; color: #94a3b8; padding: 28px; }
+.usr-table .badge { display: inline-block; padding: 5px 12px; font-size: 11px; border-radius: 99px; font-weight: 700; background: #e0f5f1; color: #155e59; border: 1px solid #c7e9e3; }
+.usr-table .acc-cell .acc-btns { flex-wrap: wrap; }
+.mat-search { position: relative; }
+.mat-search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #77a09e; font-size: 13px; pointer-events: none; }
+.mat-search input { width: 100%; padding-left: 34px; }
+.mat-lista { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+.mat-opcion { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 12px; border: 1px solid #dce8e6; border-radius: 10px; background: #fff; color: #234447; font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.mat-opcion:hover { background: #f0faf7; border-color: #9fd3cc; }
+.mat-opcion.sel { border-color: #0f766e; background: #e6f6f3; box-shadow: 0 0 0 2px rgba(15, 118, 110, .15); }
+.mat-op-nombre { display: flex; flex-direction: column; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.mat-op-nombre small { margin-top: 2px; color: #7a8f8e; font-weight: 400; font-size: 11px; }
+.mat-op-stock { flex-shrink: 0; padding: 3px 9px; border-radius: 30px; background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 800; }
+.mat-mas { padding: 2px 4px; color: #8aa09f; font-size: 11px; }
+.mat-elegido { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #0f766e; }
+.mat-elegido small { color: #64748b; }
+.mat-agregar { grid-template-columns: 1fr 110px auto; }
+@media (max-width: 700px) { .mat-agregar { grid-template-columns: 1fr 1fr; } .mat-elegido { grid-column: 1 / -1; } }

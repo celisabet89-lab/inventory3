@@ -1,11 +1,6 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* ═══════════════════════════════════════════════════════════
-   TEMA GLOBAL · SÍN LIMITE
-   Color principal: #1B6F6F
-   ═══════════════════════════════════════════════════════════ */
 :root {
   --primary: #0f4f4f;
   --primary-dark: #0f4f4f;
@@ -50,7 +45,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Los controles de formulario heredan la tipografía del sistema */
 button,
 input,
 select,
@@ -63,7 +57,6 @@ textarea {
   color: #fff;
 }
 
-/* Foco visible y consistente (teclado) */
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -76,7 +69,6 @@ textarea:focus {
   box-shadow: 0 0 0 3px rgba(27, 111, 111, 0.18);
 }
 
-/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -95,7 +87,6 @@ textarea:focus {
   background: var(--primary);
 }
 
-/* ── Alertas SweetAlert2 ─────────────────────────────────── */
 .swal2-styled.swal2-confirm {
   background-color: var(--primary) !important;
 }
@@ -141,12 +132,6 @@ textarea:focus {
   font-weight: 600 !important;
 }
 
-
-/* ═══════════════════════════════════════════════════════════
-   TABLAS · un solo estilo para todos los módulos
-   Uso: <div class="sl-table-wrap"><table class="sl-table">…</table></div>
-   Variante compacta para tablas de detalle: sl-table--sm
-   ═══════════════════════════════════════════════════════════ */
 .sl-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -234,7 +219,6 @@ textarea:focus {
   font-size: 12px;
 }
 
-/* Botones de acción dentro de las filas */
 .sl-table .acciones {
   display: flex;
   gap: 6px;
@@ -267,7 +251,6 @@ textarea:focus {
   color: var(--danger);
 }
 
-/* Barra superior sobre una tabla (botón «Nuevo»…) */
 .sl-toolbar {
   display: flex;
   justify-content: space-between;
@@ -288,9 +271,25 @@ textarea:focus {
   font-style: italic;
 }
 
-/* ── Impresión: sin menú ni fondos ───────────────────────── */
 @media print {
   body {
     background: #fff;
   }
 }
+.accion {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 33px; height: 33px; padding: 0; border: 1px solid transparent; border-radius: 9px;
+  font-size: 13px; line-height: 1; cursor: pointer; transition: transform .15s, background .15s, box-shadow .15s;
+}
+.accion:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(15, 23, 42, .1); }
+.accion:disabled { opacity: .5; cursor: not-allowed; }
+.accion.ver       { color: #2563eb; background: #eaf2ff; border-color: #d3e3ff; }
+.accion.editar    { color: #b45309; background: #fff5d8; border-color: #f6e4a8; }
+.accion.eliminar  { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+.accion.anular    { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
+.accion.historial { color: #7c3aed; background: #f3edff; border-color: #e2d6fb; }
+.accion.estado    { color: #0f766e; background: #e3f5f2; border-color: #b9e6de; }
+.accion.imprimir  { color: #475569; background: #f1f5f9; border-color: #dbe4ee; }
+.accion.accion-ok { color: #15803d; background: #e8f8ee; border-color: #bfe8cd; }
+.accion.transferir { color: #0369a1; background: #e6f4fb; border-color: #bfe0f1; }
+.accion.extra     { color: #0369a1; background: #e6f4fb; border-color: #bfe0f1; }
