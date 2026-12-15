@@ -9,11 +9,7 @@ import { UnidadMedidaService } from '../services/unidadMedida.servise';
 import { ProductFormComponent } from '../product-form/product-form.component';
 import { PageSizeComponent, PagerComponent } from '../../../shared/components/paginacion/paginacion.component';
 import { PaginarPipe } from '../../../shared/pipes/paginar.pipe';
-import { ExistingService } from '../../stock/services/existing.service';
-import { ProveedorService } from '../../proveedor/service/proveedor.service';
-import { ProductoProveedorService, ProductoProveedor, HistorialPrecio } from '../services/producto-proveedor.service';
 import Swal from 'sweetalert2';
-
 interface Categoria {
   idCategoria: number;
   nombre: string;
@@ -37,19 +33,11 @@ interface Product {
   foto?: string;
   categoria?: Categoria;
   unidadMedida?: UnidadMedida;
-  marca?: string;
-  modelo?: string;
-  tipoProducto?: string;
-  longitud?: number;
-  grosor?: number;
-  costoCompra?: number;
 }
 
 interface DashboardStats {
   totalProductos: number;
   productosBajos: number;
-  conExistencias: number;
-  sinExistencias: number;
   categorias: number;
   valorTotal: number;
 }
@@ -66,40 +54,28 @@ export class ProductListComponent implements OnInit, OnDestroy {
   readonly puedeEditar = inject(AuthService).canEdit();
   private categoriaSvc = inject(CategoriaService);
   private unidadSvc = inject(UnidadMedidaService);
-  private existingSvc = inject(ExistingService);
-  private proveedorSvc = inject(ProveedorService);
-  private ppSvc = inject(ProductoProveedorService);
-
   products = signal<Product[]>([]);
   filteredProducts = signal<Product[]>([]);
   loading = signal(false);
   loadingCatalogs = signal(false);
-
   searchTerm = '';
   selectedCategory = 'Todas';
   selectedUnidad = 'Todas';
   private searchSubject = new Subject<string>();
   private destroy$ = new Subject<void>();
-
   categoriasDB = signal<Categoria[]>([]);
   unidadesDB = signal<UnidadMedida[]>([]);
-
   showForm = signal(false);
   selectedProduct: Product | null = null;
   isEditMode = false;
-
   stats = signal<DashboardStats>({
     totalProductos: 0,
     productosBajos: 0,
-    conExistencias: 0,
-    sinExistencias: 0,
     categorias: 0,
     valorTotal: 0
   });
-
   pagina = signal(1);
   tamano = signal(10);
-
   private categoriaColorCache = new Map<string, string>();
   private categoriaIconCache = new Map<string, string>();
 
@@ -107,7 +83,6 @@ export class ProductListComponent implements OnInit, OnDestroy {
     this.setupSearchDebounce();
     this.loadCatalogs();
     this.loadProducts();
-    this.cargarMinimos();
   }
 
   ngOnDestroy(): void {
@@ -190,11 +165,9 @@ export class ProductListComponent implements OnInit, OnDestroy {
 
     products.forEach(p => {
       valorTotal += (p.precio || 0) * (p.unidad || 0);
-
-      if ((p.unidad || 0) <= 0 || (p.unidad || 0) < (this.minimos()[p.idProducto ?? -1] ?? 5)) {
+      if ((p.unidad || 0) < 5) {
         productosBajos++;
       }
-
       if (p.categoria?.nombre) {
         categoriasSet.add(p.categoria.nombre);
       }
@@ -203,8 +176,6 @@ export class ProductListComponent implements OnInit, OnDestroy {
     this.stats.set({
       totalProductos: products.length,
       productosBajos,
-      conExistencias: products.filter(p => (p.unidad || 0) > 0).length,
-      sinExistencias: products.filter(p => (p.unidad || 0) <= 0).length,
       categorias: categoriasSet.size,
       valorTotal
     });
@@ -212,32 +183,25 @@ export class ProductListComponent implements OnInit, OnDestroy {
 
   applyFilters(): void {
     let filtered = [...this.products()];
-
     if (this.selectedCategory !== 'Todas') {
       filtered = filtered.filter(p => p.categoria?.nombre === this.selectedCategory);
     }
-
     if (this.selectedUnidad !== 'Todas') {
       filtered = filtered.filter(p => p.unidadMedida?.nombre === this.selectedUnidad);
     }
-
     const searchTermLower = this.searchTerm.toLowerCase().trim();
     if (searchTermLower) {
       filtered = filtered.filter(p =>
         p.articulo?.toLowerCase().includes(searchTermLower) ||
         p.descripcion?.toLowerCase().includes(searchTermLower) ||
         p.codigoBarras?.toLowerCase().includes(searchTermLower) ||
-        p.categoria?.nombre?.toLowerCase().includes(searchTermLower) ||
-        p.marca?.toLowerCase().includes(searchTermLower) ||
-        p.modelo?.toLowerCase().includes(searchTermLower) ||
-        p.tipoProducto?.toLowerCase().includes(searchTermLower)
+        p.categoria?.nombre?.toLowerCase().includes(searchTermLower)
       );
     }
 
     this.filteredProducts.set(filtered);
     this.pagina.set(1);
   }
-
   getCategoriaNombre(product: Product): string {
     return product.categoria?.nombre || '—';
   }
@@ -256,114 +220,11 @@ export class ProductListComponent implements OnInit, OnDestroy {
     return product.unidadMedida?.abreviatura || product.unidadMedida?.nombre || '—';
   }
 
-  minimos = signal<Record<number, number>>({});
-
-  private cargarMinimos(): void {
-    this.existingSvc.getAll().subscribe({
-      next: (rows: any[]) => {
-        const m: Record<number, number> = {};
-        (rows ?? []).forEach(r => {
-          const id = r?.product?.idProducto;
-          if (id != null) m[id] = Number(r.stockMinimo ?? 5);
-        });
-        this.minimos.set(m);
-      },
-      error: () => {}
-    });
+  getStockClass(stock: number): string {
+    if (stock === 0) return 'stock-cero';
+    if (stock < 5) return 'stock-bajo';
+    return 'stock-ok';
   }
-
-  minimoDe(p: Product): number {
-    return this.minimos()[p.idProducto ?? -1] ?? 5;
-  }
-
-  nivel(p: Product): 'critico' | 'medio' | 'ok' {
-    const s = p.unidad ?? 0, min = this.minimoDe(p);
-    if (s <= 0 || s < min) return 'critico';
-    if (s <= min * 1.5) return 'medio';
-    return 'ok';
-  }
-
-  getStockClass(p: Product): string {
-    const n = this.nivel(p);
-    return n === 'critico' ? 'stock-cero' : n === 'medio' ? 'stock-bajo' : 'stock-ok';
-  }
-
-  ppProducto = signal<Product | null>(null);
-  ppLista = signal<ProductoProveedor[]>([]);
-  ppProveedores = signal<any[]>([]);
-  ppProveedorId: number | null = null;
-  ppPrecio: number | null = null;
-  ppGuardando = signal(false);
-
-  abrirProveedores(p: Product): void {
-    this.ppProducto.set(p);
-    this.ppProveedorId = null;
-    this.ppPrecio = null;
-    this.cargarPP();
-    this.proveedorSvc.getAll().subscribe({ next: d => this.ppProveedores.set(d ?? []), error: () => {} });
-  }
-
-  private cargarPP(): void {
-    const id = this.ppProducto()?.idProducto;
-    if (id == null) return;
-    this.ppSvc.listar(id).subscribe({ next: d => this.ppLista.set(d ?? []), error: () => this.ppLista.set([]) });
-  }
-
-  cerrarProveedores(): void { this.ppProducto.set(null); }
-
-  editarPP(r: ProductoProveedor): void {
-    this.ppProveedorId = r.proveedor.idProveedor;
-    this.ppPrecio = r.precioCompra;
-  }
-
-  guardarPP(): void {
-    const id = this.ppProducto()?.idProducto;
-    if (id == null || this.ppProveedorId == null || this.ppPrecio == null || this.ppPrecio < 0) {
-      Swal.fire('Datos incompletos', 'Elige un proveedor e indica el precio de compra.', 'warning');
-      return;
-    }
-    this.ppGuardando.set(true);
-    this.ppSvc.guardar(id, Number(this.ppProveedorId), Number(this.ppPrecio))
-      .pipe(finalize(() => this.ppGuardando.set(false)))
-      .subscribe({
-        next: () => { this.ppProveedorId = null; this.ppPrecio = null; this.cargarPP(); },
-        error: e => Swal.fire('No se pudo guardar', (typeof e?.error === 'string' ? e.error : e?.error?.message) || 'Inténtalo de nuevo.', 'error')
-      });
-  }
-
-  async quitarPP(r: ProductoProveedor): Promise<void> {
-    const ok = await Swal.fire({ title: '¿Quitar proveedor?', text: r.proveedor.empresa, icon: 'warning', showCancelButton: true, confirmButtonText: 'Quitar', cancelButtonText: 'Cancelar' });
-    if (!ok.isConfirmed) return;
-    this.ppSvc.eliminar(r.id).subscribe({ next: () => this.cargarPP(), error: () => Swal.fire('Error', 'No se pudo quitar.', 'error') });
-  }
-
-  whatsappPP(r: ProductoProveedor): void {
-    const tel = (r.proveedor.telefono ?? '').replace(/\D/g, '');
-    if (!tel) { Swal.fire('Sin teléfono', 'Este proveedor no tiene teléfono registrado.', 'info'); return; }
-    const num = tel.length <= 8 ? '591' + tel : tel;
-    const msg = `Hola ${r.proveedor.contacto || r.proveedor.empresa}, consulto por el producto "${r.producto.articulo}". ¿Tiene disponibilidad y precio actual?`;
-    window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank');
-  }
-
-  precioMin(): number | null {
-    const l = this.ppLista();
-    return l.length ? Math.min(...l.map(x => Number(x.precioCompra))) : null;
-  }
-
-  histProducto = signal<Product | null>(null);
-  histLista = signal<HistorialPrecio[]>([]);
-  histCargando = signal(false);
-
-  abrirHistorial(p: Product): void {
-    this.histProducto.set(p);
-    this.histLista.set([]);
-    this.histCargando.set(true);
-    this.ppSvc.historial(p.idProducto)
-      .pipe(finalize(() => this.histCargando.set(false)))
-      .subscribe({ next: d => this.histLista.set(d ?? []), error: () => this.histLista.set([]) });
-  }
-
-  cerrarHistorial(): void { this.histProducto.set(null); }
 
   formatCurrency(value: number): string {
     return new Intl.NumberFormat('es-BO', {
@@ -377,13 +238,11 @@ export class ProductListComponent implements OnInit, OnDestroy {
   formatNumber(value: number): string {
     return new Intl.NumberFormat('es-BO').format(value || 0);
   }
-
   openNew(): void {
     this.selectedProduct = null;
     this.isEditMode = false;
     this.showForm.set(true);
   }
-
   openEdit(product: Product): void {
     console.log('Abriendo edición para producto:', product);
     this.selectedProduct = JSON.parse(JSON.stringify(product));
@@ -487,17 +346,13 @@ export class ProductListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const headers = ['ID', 'Artículo', 'Descripción', 'Categoría', 'Unidad', 'Marca', 'Modelo', 'Tipo', 'Costo compra', 'Precio', 'Stock', 'Código Barras'];
+    const headers = ['ID', 'Artículo', 'Descripción', 'Categoría', 'Unidad', 'Precio', 'Stock', 'Código Barras'];
     const csvData = products.map(p => [
       p.idProducto,
       p.articulo,
       p.descripcion || '',
       p.categoria?.nombre || '',
       this.getUnidadNombre(p),
-      p.marca || '',
-      p.modelo || '',
-      p.tipoProducto || '',
-      p.costoCompra ?? '',
       p.precio,
       p.unidad,
       p.codigoBarras || ''

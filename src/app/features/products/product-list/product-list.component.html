@@ -4,7 +4,7 @@
       <i class="fas fa-box header-icon"></i>
       <div>
         <h2>Productos</h2>
-        <span class="header-sub">Gestión de inventario de productos · <b class="alm-tag"><i class="fas fa-warehouse"></i> Almacén principal</b></span>
+        <span class="header-sub">Gestión de inventario de productos</span>
       </div>
     </div>
     <div class="header-acciones">
@@ -27,14 +27,6 @@
     <div class="stat-card s-admin">
       <i class="fas fa-exclamation-triangle stat-icon"></i>
       <div><p class="stat-val">{{ formatNumber(stats().productosBajos) }}</p><p class="stat-lbl">Stock Bajo</p></div>
-    </div>
-    <div class="stat-card s-total">
-      <i class="fas fa-check-circle stat-icon"></i>
-      <div><p class="stat-val">{{ formatNumber(stats().conExistencias) }}</p><p class="stat-lbl">Con existencias</p></div>
-    </div>
-    <div class="stat-card s-admin">
-      <i class="fas fa-ban stat-icon"></i>
-      <div><p class="stat-val">{{ formatNumber(stats().sinExistencias) }}</p><p class="stat-lbl">Sin existencias</p></div>
     </div>
     <div class="stat-card s-tec">
       <i class="fas fa-folder stat-icon"></i>
@@ -79,14 +71,14 @@
       <table class="usr-table prod-table">
         <thead>
         <tr>
-          <th>#</th><th>Producto</th><th>Descripción</th><th>Categoría</th><th class="tc">Stock en almacén principal</th>
+          <th>#</th><th>Producto</th><th>Categoría</th><th class="tc">Cantidad</th>
           <th>Unidad medida</th><th class="tc">Precio</th><th>Opciones</th>
         </tr>
         </thead>
         <tbody>
           @for (product of filteredProducts() | paginar:pagina():tamano(); track product.idProducto; let i = $index) {
-            <tr [class.fila-critica]="nivel(product) === 'critico'"
-                [class.fila-baja]="nivel(product) === 'medio'">
+            <tr [class.fila-critica]="(product.unidad ?? 0) === 0"
+                [class.fila-baja]="(product.unidad ?? 0) > 0 && (product.unidad ?? 0) < 5">
 
               <td class="tc gray">
                 {{ (pagina() - 1) * tamano() + i + 1 }}
@@ -105,11 +97,10 @@
                   }
                   <div>
                     <span class="usr-nombre">{{ product.articulo }}</span>
-                    @if (product.marca || product.modelo || product.tipoProducto) {
-                      <span class="prod-desc"><i class="fas fa-tag"></i> {{ product.marca }}{{ product.modelo ? ' · ' + product.modelo : '' }}{{ product.tipoProducto ? ' · ' + product.tipoProducto : '' }}</span>
-                    }
-                    @if (product.longitud || product.grosor) {
-                      <span class="prod-desc"><i class="fas fa-ruler-horizontal"></i> {{ product.longitud ? product.longitud + ' m' : '' }}{{ product.longitud && product.grosor ? ' · ' : '' }}{{ product.grosor ? product.grosor + ' mm' : '' }}</span>
+                    @if (product.descripcion) {
+                      <span class="prod-desc" title="{{ product.descripcion }}">
+                        {{ product.descripcion | slice:0:50 }}{{ product.descripcion.length > 50 ? '...' : '' }}
+                      </span>
                     }
                     @if (product.codigoBarras) {
                       <span class="prod-desc">
@@ -118,14 +109,6 @@
                     }
                   </div>
                 </div>
-              </td>
-
-              <td class="desc-cell">
-                @if (product.descripcion) {
-                  <span class="desc-txt" [title]="product.descripcion">{{ product.descripcion }}</span>
-                } @else {
-                  <span class="tc gray">—</span>
-                }
               </td>
 
               <td>
@@ -141,15 +124,11 @@
                   <span class="tc gray">—</span>
                 }
               </td>
-
-
               <td class="tc">
                 <div class="stock-ctrl">
-                  <span class="stock-num" [class]="getStockClass(product)" [title]="'Stock mínimo: ' + minimoDe(product)">
+                  <span class="stock-num" [class]="getStockClass(product.unidad ?? 0)">
                     {{ product.unidad ?? 0 }}
                   </span>
-                  @if ((product.unidad ?? 0) <= 0) { <small class="sin-exist">Sin existencias</small> }
-                  @else if (nivel(product) === 'critico') { <small class="sin-exist">Bajo mínimo</small> }
                 </div>
               </td>
               <td>
@@ -170,7 +149,7 @@
                     <i class="fas fa-trash"></i>
                   </button>
                 } @else {
-
+                  <span class="solo-ver"><i class="fas fa-eye"></i> Solo consulta</span>
                 }
               </td>
             </tr>
@@ -181,8 +160,6 @@
     }
   </div>
 </div>
-
-<!-- MODAL FORM -->
 @if (showForm()) {
   <div class="modal-fondo" (click)="closeForm()">
     <div class="modal modal-prod" role="dialog" aria-modal="true" aria-label="Formulario de producto" (click)="$event.stopPropagation()">
@@ -195,5 +172,3 @@
     </div>
   </div>
 }
-
-

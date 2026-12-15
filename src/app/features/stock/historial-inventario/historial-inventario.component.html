@@ -19,7 +19,7 @@
           <label for="r-prod">Material</label>
           @if (prodElegido(); as p) {
             <div class="elegido">
-              <strong>{{ p.articulo }}</strong> <small>{{ p.tipoProducto }} {{ p.marca }} {{ p.modelo }} {{ medidas(p) }}</small>
+              <strong>{{ p.articulo }}</strong> <small>{{ p.descripcion }}</small>
               <span class="stk">Stock: {{ p.unidad }}</span>
               <button type="button" class="accion eliminar" (click)="prodElegido.set(null)" title="Cambiar" aria-label="Cambiar material"><i class="fas fa-times"></i></button>
             </div>
@@ -28,7 +28,7 @@
             @for (p of sugeridos(); track p.idProducto) {
               <button type="button" class="sug" (click)="elegirProducto(p)">
                 <strong>{{ p.articulo }}</strong>
-                <small>{{ p.tipoProducto }} {{ p.marca }} {{ p.modelo }} {{ medidas(p) }}</small>
+                <small>{{ p.descripcion }}</small>
                 <span class="stk">Stock: {{ p.unidad }}</span>
               </button>
             }
@@ -72,7 +72,7 @@
     <app-page-size [(size)]="tamano" [(page)]="pagina"></app-page-size>
     <div class="search-wrap">
       <i class="fas fa-search"></i>
-      <input class="search-in" [ngModel]="busqueda()" (ngModelChange)="cambiarBusqueda($event)" placeholder="Buscar producto, marca, medidas o responsable..." />
+      <input class="search-in" [ngModel]="busqueda()" (ngModelChange)="cambiarBusqueda($event)" placeholder="Buscar producto, descripción o responsable..." />
     </div>
     <select class="f-sel" [ngModel]="filtro()" (ngModelChange)="cambiarFiltro($event)" aria-label="Tipo de movimiento">
       <option value="TODOS">Todos los tipos</option>
@@ -98,13 +98,8 @@
               </td>
               <td>
                 <strong>{{ x.m.product?.articulo || '—' }}</strong>
-                <br><small class="gray">
-                {{ x.m.product?.tipoProducto }}
-                @if (x.m.product?.marca) { · {{ x.m.product.marca }} }
-                @if (x.m.product?.modelo) { {{ x.m.product.modelo }} }
-              </small>
-                @if (medidas(x.m.product) || x.m.product?.descripcion) {
-                  <br><small class="gray">{{ medidas(x.m.product) }} {{ x.m.product?.descripcion }}</small>
+                @if (x.m.product?.descripcion) {
+                  <br><small class="gray">{{ x.m.product?.descripcion }}</small>
                 }
               </td>
               <td class="tc">

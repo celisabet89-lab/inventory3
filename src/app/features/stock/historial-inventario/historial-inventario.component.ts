@@ -24,8 +24,6 @@ const CATEGORIAS: Record<Categoria, { texto: string; signo: 1 | -1 | 0 }> = {
   ONU:        { texto: 'Ingreso de ONU',            signo: 1 },
   OTRO:       { texto: 'Otro',                      signo: 0 }
 };
-
-/** Historial de TODOS los movimientos de inventario, con la ficha del producto para distinguir iguales con otras medidas. */
 @Component({
   selector: 'app-historial-inventario',
   standalone: true,
@@ -46,8 +44,6 @@ export class HistorialInventarioComponent implements OnInit {
   tamano = signal(10);
   cat = CATEGORIAS;
   categorias = Object.keys(CATEGORIAS) as Categoria[];
-
-  // ── retiro directo del almacén principal (FH) ──
   panelAbierto = signal(false);
   productos = signal<any[]>([]);
   buscaProd = signal('');
@@ -100,6 +96,7 @@ export class HistorialInventarioComponent implements OnInit {
       error: () => { this.loading.set(false); Swal.fire('Error', 'No se pudo cargar el historial', 'error'); }
     });
   }
+
   categoria(m: any): Categoria {
     const t = String(m?.tipo ?? '').toUpperCase();
     const obs = String(m?.observaciones ?? '');
@@ -120,18 +117,9 @@ export class HistorialInventarioComponent implements OnInit {
     if (t === 'USO_TECNICO') return 'Uso de técnico';
     return '';
   }
-
   fichaTexto(p: any): string {
     if (!p) return '';
-    return [p.articulo, p.tipoProducto, p.marca, p.modelo, p.descripcion, this.medidas(p)].filter(Boolean).join(' ');
-  }
-  medidas(p: any): string {
-    if (!p) return '';
-    const u = p.unidadMedida?.nombre ?? '';
-    const a: string[] = [];
-    if (p.longitud) a.push(`Long. ${p.longitud} ${u}`.trim());
-    if (p.grosor) a.push(`Grosor ${p.grosor} mm`);
-    return a.join(' · ');
+    return [p.articulo, p.descripcion].filter(Boolean).join(' ');
   }
 
   cambiarFiltro(v: 'TODOS' | Categoria): void { this.filtro.set(v); this.pagina.set(1); }

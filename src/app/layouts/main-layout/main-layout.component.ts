@@ -95,8 +95,6 @@ export class MainLayoutComponent implements OnInit {
         { path: '/movimientos/reporte-compras',  icon: 'fa-chart-line',    label: 'Reporte Compras'   },
         { path: '/movimientos/pedidos', icon: 'fa-truck-ramp-box', label: 'Pedidos a proveedores' },
         { path: '/movimientos/historial', icon: 'fa-clock-rotate-left', label: 'Historial de inventario' },
-        { path: '/movimientos/cotejo', icon: 'fa-clipboard-check', label: 'Cotejo de inventario' }
-
       ],
       isOpen: false
     },
@@ -140,8 +138,8 @@ export class MainLayoutComponent implements OnInit {
       ],
       isOpen: false
     },
-    { path: '/respaldos', icon: 'fa-database', label: 'Respaldos', adminOnly: true },
-    { path: '/auditoria', icon: 'fa-shield-alt', label: 'Auditoría', adminOnly: true },
+    { path: '/respaldos', icon: 'fa-database', label: 'Respaldos' , adminOnly: true },
+    { path: '/auditoria', icon: 'fa-shield-alt', label: 'Auditoría'/*, adminOnly: true*/ },
   ];
 
   ngOnInit(): void {
