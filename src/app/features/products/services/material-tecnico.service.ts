@@ -56,16 +56,17 @@ export interface UsoMaterial {
   tecnicoId: number;
   tecnicoNombre: string;
   cantidad: number;
-  tipo: 'INSTALACION' | 'MANTENIMIENTO';
-  clienteId: number;
-  clienteNombre: string;
+  tipo: 'INSTALACION' | 'MANTENIMIENTO' | 'OTROS';
+  zona?: string;
+  clienteId?: number;
+  clienteNombre?: string;
   clienteCi?: string;
   numeroContrato?: number;
   fechaHora: string;
   detalle?: string;
 }
 
-export interface NuevoUso { cantidad: number; tipo: 'INSTALACION' | 'MANTENIMIENTO'; clienteId: number; detalle?: string; }
+export interface NuevoUso { cantidad: number; tipo: 'INSTALACION' | 'MANTENIMIENTO' | 'OTROS'; clienteId?: number; zona?: string; detalle?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class MaterialTecnicoService {

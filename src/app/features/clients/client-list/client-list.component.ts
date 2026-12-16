@@ -23,6 +23,7 @@ export class ClientListComponent implements OnInit {
   filteredClients = signal<any[]>([]);
   lugaresDB = signal<any[]>([]);
   loading = signal(false);
+  duplicadosOcultos = signal(0);
 
   pagina = signal(1);
   tamano = signal(10);
@@ -61,7 +62,9 @@ export class ClientListComponent implements OnInit {
 
     this.clientSvc.getAll().subscribe({
       next: data => {
-        const clientes = data ?? [];
+        const recibidos = data ?? [];
+        const clientes = this.eliminarDuplicados(recibidos);
+        this.duplicadosOcultos.set(recibidos.length - clientes.length);
         this.clients.set(clientes);
         this.calcStats(clientes);
         this.applyFilters();
@@ -78,17 +81,61 @@ export class ClientListComponent implements OnInit {
     });
   }
 
+  private eliminarDuplicados(lista: any[]): any[] {
+    const unicos: any[] = [];
+    const porCi = new Set<string>();
+    const porDatos = new Map<string, string>();
+
+    for (const cliente of lista) {
+      const ci = this.normalizarCi(cliente?.ci);
+      const datos = this.claveDatosCliente(cliente);
+      const ciDuplicado = !!ci && porCi.has(ci);
+      const ciAnterior = datos ? porDatos.get(datos) : undefined;
+      const duplicadoPorDatos = !!datos && ciAnterior !== undefined && (!ci || !ciAnterior);
+
+      if (ciDuplicado || duplicadoPorDatos) continue;
+
+      unicos.push(cliente);
+      if (ci) porCi.add(ci);
+      if (datos && !porDatos.has(datos)) porDatos.set(datos, ci);
+    }
+
+    return unicos;
+  }
+
+  private normalizarTexto(valor: unknown): string {
+    return String(valor ?? '')
+      .trim()
+      .toLocaleLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ');
+  }
+
+  private normalizarCi(valor: unknown): string {
+    return String(valor ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  private claveDatosCliente(cliente: any): string {
+    const nombre = this.normalizarTexto(cliente?.nombre);
+    const apellido = this.normalizarTexto(cliente?.apellido);
+    const telefono = String(cliente?.telefono ?? '').replace(/\D/g, '');
+    const correo = this.normalizarTexto(cliente?.gmail ?? cliente?.email);
+
+    if (!nombre || !apellido || (!telefono && !correo)) return '';
+    return `${nombre}|${apellido}|${telefono}|${correo}`;
+  }
+
   calcStats(clientes: any[]): void {
     this.stats.set({
       total: clientes.length,
-      activos: clientes.filter(c => c.estado === 'ACTIVO').length,
-      inactivos: clientes.filter(c => c.estado === 'INACTIVO').length,
-      lugares: this.lugaresDB().length ||
-        new Set(
-          clientes
-            .map(c => c.lugarVenta?.idLugarVenta ?? c.idLugarVenta)
-            .filter((id: any) => id !== null && id !== undefined)
-        ).size
+      activos: clientes.filter(c => String(c.estado ?? '').toUpperCase() === 'ACTIVO').length,
+      inactivos: clientes.filter(c => String(c.estado ?? '').toUpperCase() === 'INACTIVO').length,
+      lugares: this.lugaresDB().length || new Set(
+        clientes
+          .map(c => c.lugarVenta?.idLugarVenta ?? c.idLugarVenta)
+          .filter((id: any) => id !== null && id !== undefined)
+      ).size
     });
   }
 
@@ -96,11 +143,10 @@ export class ClientListComponent implements OnInit {
     let resultado = [...this.clients()];
 
     if (this.filtroEstado !== 'TODOS') {
-      resultado = resultado.filter(c => c.estado === this.filtroEstado);
+      resultado = resultado.filter(c => String(c.estado ?? '').toUpperCase() === this.filtroEstado);
     }
 
-    const termino = this.searchTerm.trim().toLocaleLowerCase();
-
+    const termino = this.normalizarTexto(this.searchTerm);
     if (termino) {
       resultado = resultado.filter(c => {
         const campos = [
@@ -119,9 +165,7 @@ export class ClientListComponent implements OnInit {
           c.lugarVenta?.ciudad
         ];
 
-        return campos.some(valor =>
-          String(valor ?? '').toLocaleLowerCase().includes(termino)
-        );
+        return campos.some(valor => this.normalizarTexto(valor).includes(termino));
       });
     }
 
@@ -131,9 +175,7 @@ export class ClientListComponent implements OnInit {
 
   getLugarNombre(cliente: any): string {
     return cliente?.lugarVenta?.nombre ??
-      this.lugaresDB().find(
-        l => l.idLugarVenta === cliente?.idLugarVenta
-      )?.nombre ??
+      this.lugaresDB().find(l => l.idLugarVenta === cliente?.idLugarVenta)?.nombre ??
       'Sin lugar asignado';
   }
 
@@ -173,10 +215,12 @@ export class ClientListComponent implements OnInit {
     this.closeForm();
     this.loadClients();
   }
+
   toggleEstado(cliente: any): void {
     const id = cliente?.idCliente ?? cliente?.id;
     const nuevo: 'ACTIVO' | 'INACTIVO' = cliente?.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
     const accion = nuevo === 'ACTIVO' ? 'activar' : 'desactivar';
+
     Swal.fire({
       icon: 'question',
       title: `¿${accion.charAt(0).toUpperCase() + accion.slice(1)} cliente?`,
@@ -186,8 +230,8 @@ export class ClientListComponent implements OnInit {
       confirmButtonText: `Sí, ${accion}`,
       cancelButtonText: 'Cancelar',
       reverseButtons: true
-    }).then(r => {
-      if (!r.isConfirmed) return;
+    }).then(resultado => {
+      if (!resultado.isConfirmed) return;
       this.clientSvc.changeStatus(Number(id), nuevo).subscribe({
         next: () => {
           Swal.fire({ icon: 'success', title: nuevo === 'ACTIVO' ? 'Cliente activado' : 'Cliente desactivado', timer: 1300, showConfirmButton: false });
@@ -202,11 +246,7 @@ export class ClientListComponent implements OnInit {
     const id = cliente?.idCliente ?? cliente?.id;
 
     if (id === null || id === undefined) {
-      Swal.fire({
-        icon: 'error',
-        title: 'No se puede eliminar',
-        text: 'El cliente no tiene un identificador válido.'
-      });
+      Swal.fire({ icon: 'error', title: 'No se puede eliminar', text: 'El cliente no tiene un identificador válido.' });
       return;
     }
 
@@ -220,28 +260,18 @@ export class ClientListComponent implements OnInit {
       cancelButtonText: 'Cancelar',
       reverseButtons: true
     }).then(resultado => {
-      if (!resultado.isConfirmed) {
-        return;
-      }
+      if (!resultado.isConfirmed) return;
 
       this.clientSvc.delete(Number(id)).subscribe({
         next: () => {
-          Swal.fire({
-            icon: 'success',
-            title: 'Cliente eliminado',
-            timer: 1400,
-            showConfirmButton: false
-          });
+          Swal.fire({ icon: 'success', title: 'Cliente eliminado', timer: 1400, showConfirmButton: false });
           this.loadClients();
         },
-        error: err => {
-          Swal.fire({
-            icon: 'error',
-            title: 'No se pudo eliminar',
-            text: err?.error?.message ??
-              'Puede que el cliente tenga registros relacionados.'
-          });
-        }
+        error: err => Swal.fire({
+          icon: 'error',
+          title: 'No se pudo eliminar',
+          text: err?.error?.message ?? 'Puede que el cliente tenga registros relacionados.'
+        })
       });
     });
   }

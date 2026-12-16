@@ -16,22 +16,22 @@ import Swal from 'sweetalert2';
 export class ClientFormComponent implements OnInit, OnChanges {
   @Input() client: any = null;
   @Input() isEdit = false;
-  @Output() saved     = new EventEmitter<void>();
+  @Output() saved = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
 
-  private fb        = inject(FormBuilder);
+  private fb = inject(FormBuilder);
   private clientSvc = inject(ClientService);
-  private lugarSvc  = inject(LugarVentaService);
+  private lugarSvc = inject(LugarVentaService);
 
-  form!:   FormGroup;
-  saving   = signal(false);
-  lugares  = signal<any[]>([]);
+  form!: FormGroup;
+  saving = signal(false);
+  lugares = signal<any[]>([]);
 
   ngOnInit(): void {
     this.buildForm();
     this.lugarSvc.getAll().subscribe({
-      next: d => this.lugares.set(d),
-      error: e => console.error('Error cargando lugares:', e)
+      next: data => this.lugares.set(data ?? []),
+      error: error => console.error('Error cargando lugares:', error)
     });
   }
 
@@ -42,16 +42,16 @@ export class ClientFormComponent implements OnInit, OnChanges {
 
   buildForm(): void {
     this.form = this.fb.group({
-      nombre:        ['', [Validators.required, Validators.minLength(2)]],
-      apellido:      ['', [Validators.required, Validators.minLength(2)]],
-      ci:            [''],
-      telefono:      [null, Validators.pattern(/^\d{6,15}$/)],           // Integer en backend
-      gmail:         ['', Validators.email],             // gmail (no email)
-      direccion:     [''],
-      zona:          [''],
-      estado:        ['ACTIVO'],
+      nombre: ['', [Validators.required, Validators.minLength(2)]],
+      apellido: ['', [Validators.required, Validators.minLength(2)]],
+      ci: [''],
+      telefono: [null, Validators.pattern(/^\d{6,15}$/)],
+      gmail: ['', Validators.email],
+      direccion: [''],
+      zona: [''],
+      estado: ['ACTIVO'],
       observaciones: [''],
-      idLugarVenta:  [null]
+      idLugarVenta: [null]
     });
     this.resetForm();
   }
@@ -59,9 +59,16 @@ export class ClientFormComponent implements OnInit, OnChanges {
   resetForm(): void {
     if (!this.form) return;
     this.form.reset({
-      nombre:'', apellido:'', ci:'', telefono: null,
-      gmail:'', direccion:'', zona:'',
-      estado:'ACTIVO', observaciones:'', idLugarVenta: null
+      nombre: '',
+      apellido: '',
+      ci: '',
+      telefono: null,
+      gmail: '',
+      direccion: '',
+      zona: '',
+      estado: 'ACTIVO',
+      observaciones: '',
+      idLugarVenta: null
     });
     this.form.markAsPristine();
     this.form.markAsUntouched();
@@ -69,18 +76,16 @@ export class ClientFormComponent implements OnInit, OnChanges {
 
     if (this.isEdit && this.client) {
       this.form.patchValue({
-        nombre:        this.client.nombre        || '',
-        apellido:      this.client.apellido      || '',
-        ci:            this.client.ci            || '',
-        telefono:      this.client.telefono      || null,
-        gmail:         this.client.gmail         || '',
-        direccion:     this.client.direccion     || '',
-        zona:          this.client.zona          || '',
-        estado:        this.client.estado        || 'ACTIVO',
+        nombre: this.client.nombre || '',
+        apellido: this.client.apellido || '',
+        ci: this.client.ci || '',
+        telefono: this.client.telefono || null,
+        gmail: this.client.gmail || '',
+        direccion: this.client.direccion || '',
+        zona: this.client.zona || '',
+        estado: this.client.estado || 'ACTIVO',
         observaciones: this.client.observaciones || '',
-        idLugarVenta:  this.client.lugarVenta?.idLugarVenta
-          ?? this.client.idLugarVenta
-          ?? null
+        idLugarVenta: this.client.lugarVenta?.idLugarVenta ?? this.client.idLugarVenta ?? null
       });
     }
   }
@@ -90,9 +95,9 @@ export class ClientFormComponent implements OnInit, OnChanges {
   }
 
   iniciales(): string {
-    const n = String(this.form?.value?.nombre ?? '').trim().charAt(0);
-    const a = String(this.form?.value?.apellido ?? '').trim().charAt(0);
-    return (n + a).toUpperCase() || '?';
+    const nombre = String(this.form?.value?.nombre ?? '').trim().charAt(0);
+    const apellido = String(this.form?.value?.apellido ?? '').trim().charAt(0);
+    return (nombre + apellido).toUpperCase() || '?';
   }
 
   setEstado(valor: 'ACTIVO' | 'INACTIVO'): void {
@@ -100,69 +105,84 @@ export class ClientFormComponent implements OnInit, OnChanges {
     this.form.get('estado')?.markAsDirty();
   }
 
-  hasError(f: string, t?: string): boolean {
-    const c = this.form.get(f);
-    return !!(c && c.touched && (t ? c.hasError(t) : c.invalid));
+  hasError(field: string, type?: string): boolean {
+    const control = this.form.get(field);
+    return !!(control && control.touched && (type ? control.hasError(type) : control.invalid));
   }
 
-  getError(f: string): string {
-    const e = this.form.get(f)?.errors;
-    if (!e) return '';
-    if (e['required']) return 'Campo obligatorio';
-    if (e['minlength']) return `Mínimo ${e['minlength'].requiredLength} caracteres`;
-    if (e['email']) return 'Correo inválido';
-    if (e['pattern']) return 'Solo dígitos (6 a 15)';
+  getError(field: string): string {
+    const errors = this.form.get(field)?.errors;
+    if (!errors) return '';
+    if (errors['required']) return 'Campo obligatorio';
+    if (errors['minlength']) return `Mínimo ${errors['minlength'].requiredLength} caracteres`;
+    if (errors['email']) return 'Correo inválido';
+    if (errors['pattern']) return 'Solo dígitos (6 a 15)';
     return 'Valor inválido';
   }
 
   private ajustarTelefono(): void {
-    const c = this.form.get('telefono');
-    if (!c) return;
+    const control = this.form.get('telefono');
+    if (!control) return;
     const exigir = !this.isEdit || !!this.client?.telefono;
-    c.setValidators(exigir ? [Validators.required, Validators.pattern(/^\d{6,15}$/)] : [Validators.pattern(/^\d{6,15}$/)]);
-    c.updateValueAndValidity({ emitEvent: false });
+    control.setValidators(exigir
+      ? [Validators.required, Validators.pattern(/^\d{6,15}$/)]
+      : [Validators.pattern(/^\d{6,15}$/)]);
+    control.updateValueAndValidity({ emitEvent: false });
   }
 
   getLugarSeleccionado(): any {
     const id = this.form.value.idLugarVenta;
-    return id ? this.lugares().find(l => l.idLugarVenta == id) ?? null : null;
+    return id ? this.lugares().find(lugar => lugar.idLugarVenta == id) ?? null : null;
   }
 
   guardar(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
-    this.saving.set(true);
+    if (this.form.invalid || this.saving()) {
+      this.form.markAllAsTouched();
+      return;
+    }
 
-    const v = this.form.value;
+    this.saving.set(true);
+    const value = this.form.value;
     const body = {
-      nombre:        v.nombre,
-      apellido:      v.apellido,
-      ci:            v.ci            || '',
-      telefono:      v.telefono      ? Number(v.telefono) : null,
-      gmail:         v.gmail         || '',
-      direccion:     v.direccion     || '',
-      zona:          v.zona          || '',
-      estado:        v.estado,
-      observaciones: v.observaciones || '',
-      idLugarVenta:  v.idLugarVenta  ? Number(v.idLugarVenta) : null
+      nombre: value.nombre,
+      apellido: value.apellido,
+      ci: value.ci || '',
+      telefono: value.telefono ? Number(value.telefono) : null,
+      gmail: value.gmail || '',
+      direccion: value.direccion || '',
+      zona: value.zona || '',
+      estado: value.estado,
+      observaciones: value.observaciones || '',
+      idLugarVenta: value.idLugarVenta ? Number(value.idLugarVenta) : null
     };
 
     const idEdit = this.client?.idCliente ?? this.client?.id;
-    const op = this.isEdit && idEdit
+    const operation = this.isEdit && idEdit
       ? this.clientSvc.update(idEdit, body)
       : this.clientSvc.create(body);
 
-    op.subscribe({
+    operation.subscribe({
       next: () => {
         this.saving.set(false);
-        Swal.fire({ icon:'success', title: this.isEdit ? 'Cliente actualizado' : 'Cliente creado', timer:1400, showConfirmButton:false });
+        Swal.fire({
+          icon: 'success',
+          title: this.isEdit ? 'Cliente actualizado' : 'Cliente creado',
+          timer: 1400,
+          showConfirmButton: false
+        });
         this.saved.emit();
       },
-      error: err => {
+      error: error => {
         this.saving.set(false);
-        Swal.fire({ icon:'error', title:'Error al guardar', text: err?.error?.message || 'Error del servidor' });
+        const mensaje = typeof error?.error === 'string' && error.error.trim()
+          ? error.error
+          : error?.error?.message || 'Error del servidor';
+        Swal.fire({ icon: 'error', title: 'Error al guardar', text: mensaje });
       }
     });
   }
 
-  cancelar(): void { this.cancelled.emit(); }
+  cancelar(): void {
+    this.cancelled.emit();
+  }
 }

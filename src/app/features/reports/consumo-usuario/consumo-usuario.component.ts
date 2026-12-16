@@ -13,7 +13,6 @@ import { TablaExportable, exportarExcel, exportarPdf } from '../../../shared/exp
 import { hoyISO, primerDiaMesISO } from '../services/report.builders';
 
 type Vista = 'TECNICO' | 'CLIENTE' | 'ZONA' | 'DETALLE';
-
 @Component({
   selector: 'app-consumo-usuario',
   standalone: true,
@@ -25,7 +24,6 @@ export class ConsumoUsuarioComponent implements OnInit {
   private usos = inject(UsoMaterialService);
   private users = inject(UserService);
   private clientesSvc = inject(ClienteOnuService);
-
   tecnicos = signal<{ id: number; nombre: string; rol: string }[]>([]);
   todos = signal<UsoMaterial[]>([]);
   zonaDeCliente = signal<Map<number, string>>(new Map());
@@ -65,8 +63,7 @@ export class ConsumoUsuarioComponent implements OnInit {
   }
 
   rolDe(r: UsoMaterial): string { return this.tecnicos().find(t => t.id === r.tecnicoId)?.rol || 'Sin rol'; }
-  zonaDe(r: UsoMaterial): string { return (r.clienteId != null ? this.zonaDeCliente().get(r.clienteId) : '') || 'Sin zona'; }
-
+  zonaDe(r: UsoMaterial): string { return r.zona || (r.clienteId != null ? this.zonaDeCliente().get(r.clienteId) : '') || 'Sin zona'; }
   totalDeTodos(): number { return this.todos().reduce((n, r) => n + (r.cantidad ?? 0), 0); }
   totalDe(id: number): number { return this.todos().filter(r => r.tecnicoId === id).reduce((n, r) => n + (r.cantidad ?? 0), 0); }
 
@@ -104,13 +101,12 @@ export class ConsumoUsuarioComponent implements OnInit {
     const c = r.clienteContrato ?? r.numeroContrato;
     return c == null ? '' : String(c);
   }
-  claveCliente(r: UsoMaterial): string { return r.clienteNombre || 'Sin cliente'; }
-  etiquetaTipo(t: string): string { return t === 'INSTALACION' ? 'Instalación' : 'Mantenimiento'; }
+  claveCliente(r: UsoMaterial): string { return r.clienteNombre || (r.zona ? 'Zona ' + r.zona : 'Sin cliente'); }
+  etiquetaTipo(t: string): string { return t === 'INSTALACION' ? 'Instalación' : t === 'OTROS' ? 'Otros' : 'Mantenimiento'; }
 
   totalUnidades = computed(() => this.registros().reduce((n, r) => n + (r.cantidad ?? 0), 0));
   totalInstalacion = computed(() => this.registros().filter(r => r.tipo === 'INSTALACION').reduce((n, r) => n + r.cantidad, 0));
   totalMantenimiento = computed(() => this.registros().filter(r => r.tipo === 'MANTENIMIENTO').reduce((n, r) => n + r.cantidad, 0));
-
   porTecnico = computed(() => {
     const m = new Map<string, { nombre: string; rol: string; total: number; inst: number; mant: number; clientes: Set<string>; materiales: Map<string, number> }>();
     for (const r of this.registros()) {
@@ -125,7 +121,6 @@ export class ConsumoUsuarioComponent implements OnInit {
     return [...m.values()].map(e => ({ ...e, nClientes: e.clientes.size, topMateriales: [...e.materiales.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3) }))
       .sort((a, b) => b.total - a.total);
   });
-
   porCliente = computed(() => {
     const m = new Map<string, { cliente: string; ci: string; contrato: string; filas: Map<string, { tecnico: string; material: string; cantidad: number; inst: number; mant: number }> }>();
     for (const r of this.registros()) {
@@ -148,7 +143,6 @@ export class ConsumoUsuarioComponent implements OnInit {
     const s = this.clienteSel();
     return s ? this.porCliente().filter(c => c.cliente === s) : this.porCliente();
   });
-
   porRol = computed(() => {
     const m = new Map<string, { rol: string; total: number; inst: number; mant: number; usuarios: Set<string> }>();
     for (const r of this.registros()) {
@@ -160,7 +154,6 @@ export class ConsumoUsuarioComponent implements OnInit {
     }
     return [...m.values()].map(e => ({ ...e, nUsuarios: e.usuarios.size })).sort((a, b) => b.total - a.total);
   });
-
   porZona = computed(() => {
     const m = new Map<string, { zona: string; total: number; clientes: Set<string>; filas: Map<string, { cliente: string; material: string; cantidad: number }> }>();
     for (const r of this.registros()) {
@@ -174,7 +167,6 @@ export class ConsumoUsuarioComponent implements OnInit {
       filas: [...e.filas.values()].sort((a, b) => a.cliente.localeCompare(b.cliente, 'es') || b.cantidad - a.cantidad) }))
       .sort((a, b) => b.total - a.total);
   });
-
   exportar(formato: 'EXCEL' | 'PDF', general = false): void {
     const l = this.registros();
     if (!l.length) { Swal.fire('Sin datos', 'No hay consumo para los filtros elegidos.', 'info'); return; }
@@ -197,7 +189,6 @@ export class ConsumoUsuarioComponent implements OnInit {
     };
     this.emitir(tabla, formato, uno ? sel!.nombre : 'general');
   }
-
   exportarResumen(formato: 'EXCEL' | 'PDF'): void {
     const filas: (string | number)[][] = [];
     for (const c of this.clientesVisibles()) for (const f of c.filas)

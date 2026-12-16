@@ -2,9 +2,14 @@
   <header class="pf-header">
     <div class="header-left">
       <div class="header-icon-wrap"><i class="fas fa-box"></i></div>
-      <div><h3>{{ isEdit ? 'Editar producto' : 'Nuevo producto' }}</h3><span class="header-sub">{{ isEdit ? 'Actualiza la información registrada' : 'Completa los datos del artículo' }}</span></div>
+      <div>
+        <h3>{{ isEdit ? 'Editar producto' : 'Nuevo producto' }}</h3>
+        <span class="header-sub">{{ isEdit ? 'Actualiza la información registrada' : 'Completa los datos del artículo' }}</span>
+      </div>
     </div>
-    <button type="button" class="btn-close" aria-label="Cerrar formulario" (click)="cancelar()" [disabled]="saving()"><i class="fas fa-times"></i></button>
+    <button type="button" class="btn-close" aria-label="Cerrar formulario" (click)="cancelar()" [disabled]="saving()">
+      <i class="fas fa-times"></i>
+    </button>
   </header>
 
   @if (loadingProduct()) {
@@ -15,47 +20,84 @@
         <div class="col-main">
           <section class="section-card">
             <h4 class="section-title"><i class="fas fa-circle-info"></i> Información general</h4>
+
             <div class="field">
               <label for="articulo">Nombre del artículo <span class="required">*</span></label>
-              <input id="articulo" formControlName="articulo" class="form-input" [class.invalid]="hasError('articulo','required') || hasError('articulo','minlength') || hasError('articulo','maxlength')" placeholder="Ej. Router HG8245H" maxlength="100" />
-              @if (hasError('articulo','required') || hasError('articulo','minlength') || hasError('articulo','maxlength')) { <small class="field-error">{{ getFieldError('articulo') }}</small> }
+              <input id="articulo" formControlName="articulo" class="form-input"
+                     [class.invalid]="hasError('articulo','required') || hasError('articulo','minlength') || hasError('articulo','maxlength')"
+                     placeholder="Ej. Router HG8245H" maxlength="100" />
+              @if (hasError('articulo','required') || hasError('articulo','minlength') || hasError('articulo','maxlength')) {
+                <small class="field-error">{{ getFieldError('articulo') }}</small>
+              }
             </div>
+
             <div class="field">
               <label for="descripcion">Descripción</label>
-              <textarea id="descripcion" formControlName="descripcion" class="form-input textarea" rows="3" maxlength="500" placeholder="Detalles, modelo o características del producto"></textarea>
+              <textarea id="descripcion" formControlName="descripcion" class="form-input textarea" rows="3"
+                        maxlength="500" placeholder="Detalles, modelo o características del producto"></textarea>
               <small class="helper">{{ form.get('descripcion')?.value?.length || 0 }}/500 caracteres</small>
-              @if (hasError('descripcion','maxlength')) { <small class="field-error">{{ getFieldError('descripcion') }}</small> }
+              @if (hasError('descripcion','maxlength')) {
+                <small class="field-error">{{ getFieldError('descripcion') }}</small>
+              }
             </div>
+
             <div class="two-columns">
               <div class="field">
                 <label for="categoria">Categoría <span class="required">*</span></label>
-                <select id="categoria" formControlName="categoria" class="form-input" [class.invalid]="hasError('categoria','required')" [disabled]="loadingCatalogs() || categorias().length===0">
+                <select id="categoria" formControlName="categoria" class="form-input"
+                        [class.invalid]="hasError('categoria','required')"
+                        [disabled]="loadingCatalogs() || categorias().length===0">
                   <option [ngValue]="null">Selecciona categoría</option>
-                  @for (category of categorias(); track category.idCategoria) { <option [ngValue]="category.idCategoria">{{ category.nombre }}</option> }
+                  @for (category of categorias(); track category.idCategoria) {
+                    <option [ngValue]="category.idCategoria">{{ category.nombre }}</option>
+                  }
                 </select>
                 @if (hasError('categoria','required')) { <small class="field-error">Selecciona una categoría.</small> }
                 @if (!loadingCatalogs() && categorias().length===0) { <small class="field-error">No hay categorías registradas.</small> }
               </div>
+
               <div class="field">
                 <label for="unidadMedida">Unidad de medida <span class="required">*</span></label>
-                <select id="unidadMedida" formControlName="unidadMedida" class="form-input" [class.invalid]="hasError('unidadMedida','required')" [disabled]="loadingCatalogs() || unidades().length===0">
+                <select id="unidadMedida" formControlName="unidadMedida" class="form-input"
+                        [class.invalid]="hasError('unidadMedida','required')"
+                        [disabled]="loadingCatalogs() || unidades().length===0">
                   <option [ngValue]="null">Selecciona unidad</option>
-                  @for (unit of unidades(); track unit.idUnidad) { <option [ngValue]="unit.idUnidad">{{ unit.nombre }} ({{ unit.abreviatura }})</option> }
+                  @for (unit of unidades(); track unit.idUnidad) {
+                    <option [ngValue]="unit.idUnidad">{{ unit.nombre }} ({{ unit.abreviatura }})</option>
+                  }
                 </select>
                 @if (hasError('unidadMedida','required')) { <small class="field-error">Selecciona una unidad de medida.</small> }
                 @if (!loadingCatalogs() && unidades().length===0) { <small class="field-error">No hay unidades registradas.</small> }
               </div>
             </div>
+
             <div class="two-columns">
               <div class="field">
                 <label for="precio">Precio de venta (Bs) <span class="required">*</span></label>
-                <div class="input-prefix"><span>Bs</span><input id="precio" type="number" formControlName="precio" class="form-input" [class.invalid]="hasError('precio','required') || hasError('precio','min')" min="0" step="0.01" /></div>
-                @if (hasError('precio','required') || hasError('precio','min')) { <small class="field-error">{{ getFieldError('precio') }}</small> }
+                <div class="input-prefix">
+                  <span>Bs</span>
+                  <input id="precio" type="number" formControlName="precio" class="form-input"
+                         [class.invalid]="hasError('precio','required') || hasError('precio','min')"
+                         min="0" step="0.01" />
+                </div>
+                @if (hasError('precio','required') || hasError('precio','min')) {
+                  <small class="field-error">{{ getFieldError('precio') }}</small>
+                }
               </div>
+
               <div class="field">
                 <label for="unidad">Cantidad en stock <span class="required">*</span></label>
-                <input id="unidad" type="number" formControlName="unidad" class="form-input" readonly aria-readonly="true" title="El stock no se edita aquí" />
-                <small class="helper">Utiliza movimientos de inventario para registrar entradas y salidas.</small>
+                <input id="unidad" type="number" formControlName="unidad" class="form-input"
+                       [class.invalid]="hasError('unidad','required') || hasError('unidad','min') || hasError('unidad','pattern')"
+                       min="0" step="1" [attr.readonly]="isEdit ? true : null" />
+                @if (!isEdit) {
+                  <small class="helper">Indica la cantidad inicial con la que se registrará el producto.</small>
+                } @else {
+                  <small class="helper">El stock no se modifica al editar. Utiliza movimientos de inventario para registrar entradas y salidas.</small>
+                }
+                @if (hasError('unidad','required') || hasError('unidad','min') || hasError('unidad','pattern')) {
+                  <small class="field-error">{{ getFieldError('unidad') }}</small>
+                }
               </div>
             </div>
           </section>
@@ -64,8 +106,12 @@
             <h4 class="section-title"><i class="fas fa-barcode"></i> Identificación</h4>
             <div class="field">
               <label for="codigoBarras">Código de barras <span class="optional">(opcional)</span></label>
-              <input id="codigoBarras" formControlName="codigoBarras" class="form-input" [class.invalid]="hasError('codigoBarras','pattern') || hasError('codigoBarras','maxlength')" placeholder="Solo números" maxlength="50" inputmode="numeric" />
-              @if (hasError('codigoBarras','pattern') || hasError('codigoBarras','maxlength')) { <small class="field-error">{{ getFieldError('codigoBarras') }}</small> }
+              <input id="codigoBarras" formControlName="codigoBarras" class="form-input"
+                     [class.invalid]="hasError('codigoBarras','pattern') || hasError('codigoBarras','maxlength')"
+                     placeholder="Solo números" maxlength="50" inputmode="numeric" />
+              @if (hasError('codigoBarras','pattern') || hasError('codigoBarras','maxlength')) {
+                <small class="field-error">{{ getFieldError('codigoBarras') }}</small>
+              }
             </div>
           </section>
         </div>
@@ -74,20 +120,38 @@
           <section class="section-card photo-card">
             <h4 class="section-title"><i class="fas fa-image"></i> Foto del producto</h4>
             @if (fotoPreview()) {
-              <div class="photo-preview"><img [src]="fotoPreview()" alt="Vista previa del producto" /><button type="button" class="btn-remove-photo" (click)="quitarFoto()" [disabled]="saving()"><i class="fas fa-trash"></i> Quitar imagen</button></div>
+              <div class="photo-preview">
+                <img [src]="fotoPreview()" alt="Vista previa del producto" />
+                <button type="button" class="btn-remove-photo" (click)="quitarFoto()" [disabled]="saving()">
+                  <i class="fas fa-trash"></i> Quitar imagen
+                </button>
+              </div>
             } @else {
-              <label class="upload-zone" [class.disabled]="saving()"><input class="foto-file-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="onFotoChange($event)" [disabled]="saving()" /><i class="fas fa-cloud-arrow-up"></i><strong>Seleccionar imagen</strong><span>JPG, PNG o WEBP</span><small>Máximo 2 MB</small></label>
+              <label class="upload-zone" [class.disabled]="saving()">
+                <input class="foto-file-input" type="file" accept="image/jpeg,image/png,image/webp"
+                       (change)="onFotoChange($event)" [disabled]="saving()" />
+                <i class="fas fa-cloud-arrow-up"></i>
+                <strong>Seleccionar imagen</strong>
+                <span>JPG, PNG o WEBP</span>
+                <small>Máximo 2 MB</small>
+              </label>
             }
           </section>
-          <div class="form-tip"><i class="fas fa-lightbulb"></i><span>Revisa el precio y el stock antes de guardar. Los campos con <b>*</b> son obligatorios.</span></div>
         </aside>
       </div>
     </form>
 
     <footer class="pf-footer">
-      <button type="button" class="btn-cancel" (click)="cancelar()" [disabled]="saving()"><i class="fas fa-times"></i> Cancelar</button>
-      <button type="button" class="btn-save" (click)="guardar()" [disabled]="saving() || loadingCatalogs() || form.invalid">
-        @if (saving()) { <i class="fas fa-spinner fa-spin"></i> Guardando... } @else { <i class="fas fa-check"></i> {{ isEdit ? 'Guardar cambios' : 'Registrar producto' }} }
+      <button type="button" class="btn-cancel" (click)="cancelar()" [disabled]="saving()">
+        <i class="fas fa-times"></i> Cancelar
+      </button>
+      <button type="button" class="btn-save" (click)="guardar()"
+              [disabled]="saving() || loadingCatalogs() || form.invalid">
+        @if (saving()) {
+          <i class="fas fa-spinner fa-spin"></i> Guardando...
+        } @else {
+          <i class="fas fa-check"></i> {{ isEdit ? 'Guardar cambios' : 'Registrar producto' }}
+        }
       </button>
     </footer>
   }

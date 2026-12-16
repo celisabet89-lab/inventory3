@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
 export interface UsoMaterial {
+  zona: string | undefined;
   id: number;
   asignacionId?: number;
   productoId?: number;
@@ -11,7 +12,7 @@ export interface UsoMaterial {
   tecnicoId: number;
   tecnicoNombre: string;
   cantidad: number;
-  tipo: 'INSTALACION' | 'MANTENIMIENTO';
+  tipo: 'INSTALACION' | 'MANTENIMIENTO' | 'OTROS';
   clienteId?: number;
   clienteNombre?: string;
   clienteCi?: string;

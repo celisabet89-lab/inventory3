@@ -7,10 +7,20 @@ import { ProductService } from '../services/product.service';
 import { CategoriaService } from '../services/Categoria.service';
 import { UnidadMedidaService } from '../services/unidadMedida.servise';
 import Swal from 'sweetalert2';
-import { mensajeError } from '../../onus/services/onu-operaciones.service';
 
-interface Categoria { idCategoria: number; nombre: string; color?: string; icono?: string; }
-interface UnidadMedida { idUnidad: number; nombre: string; abreviatura: string; }
+interface Categoria {
+  idCategoria: number;
+  nombre: string;
+  color?: string;
+  icono?: string;
+}
+
+interface UnidadMedida {
+  idUnidad: number;
+  nombre: string;
+  abreviatura: string;
+}
+
 interface Product {
   idProducto?: number;
   articulo: string;
@@ -57,9 +67,13 @@ export class ProductFormComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.form) return;
+
     if (changes['product'] || changes['isEdit']) {
-      if (this.isEdit && this.product) this.loadProductData();
-      else this.resetForm();
+      if (this.isEdit && this.product) {
+        this.loadProductData();
+      } else {
+        this.resetForm();
+      }
     }
   }
 
@@ -70,21 +84,41 @@ export class ProductFormComponent implements OnInit, OnChanges {
       categoria: [null, Validators.required],
       unidadMedida: [null, Validators.required],
       precio: [0, [Validators.required, Validators.min(0)]],
-      unidad: [{ value: 0, disabled: true }, [Validators.required, Validators.min(0)]],
+      unidad: [0, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
       codigoBarras: ['', [Validators.pattern('^[0-9]*$'), Validators.maxLength(50)]],
       foto: ['']
     });
+
+    this.configurarCampoStock();
+  }
+
+  private configurarCampoStock(): void {
+    const stock = this.form.get('unidad');
+    if (!stock) return;
+
+    if (this.isEdit) {
+      stock.disable({ emitEvent: false });
+    } else {
+      stock.enable({ emitEvent: false });
+    }
   }
 
   private loadCatalogs(): void {
     this.loadingCatalogs.set(true);
-    forkJoin({ categorias: this.categoriaSvc.getAll(), unidades: this.unidadSvc.getAll() })
+
+    forkJoin({
+      categorias: this.categoriaSvc.getAll(),
+      unidades: this.unidadSvc.getAll()
+    })
       .pipe(finalize(() => this.loadingCatalogs.set(false)))
       .subscribe({
         next: ({ categorias, unidades }) => {
           this.categorias.set(categorias ?? []);
           this.unidades.set(unidades ?? []);
-          if (this.isEdit && this.product) this.loadProductData();
+
+          if (this.isEdit && this.product) {
+            this.loadProductData();
+          }
         },
         error: () => Swal.fire({
           icon: 'warning',
@@ -96,7 +130,9 @@ export class ProductFormComponent implements OnInit, OnChanges {
 
   private loadProductData(): void {
     if (!this.product || !this.form) return;
+
     this.loadingProduct.set(true);
+
     const categoriaId = this.product.categoria?.idCategoria ?? null;
     const unidadId = this.product.unidadMedida?.idUnidad ?? null;
 
@@ -110,6 +146,8 @@ export class ProductFormComponent implements OnInit, OnChanges {
       codigoBarras: this.product.codigoBarras ?? '',
       foto: this.product.foto ?? ''
     });
+
+    this.configurarCampoStock();
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.fotoPreview.set(this.product.foto || null);
@@ -118,10 +156,19 @@ export class ProductFormComponent implements OnInit, OnChanges {
 
   resetForm(): void {
     if (!this.form) return;
+
     this.form.reset({
-      articulo: '', descripcion: '', categoria: null, unidadMedida: null,
-      precio: 0, unidad: 0, codigoBarras: '', foto: ''
+      articulo: '',
+      descripcion: '',
+      categoria: null,
+      unidadMedida: null,
+      precio: 0,
+      unidad: 0,
+      codigoBarras: '',
+      foto: ''
     });
+
+    this.configurarCampoStock();
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.fotoPreview.set(null);
@@ -137,6 +184,7 @@ export class ProductFormComponent implements OnInit, OnChanges {
       input.value = '';
       return;
     }
+
     if (file.size > this.maxImageSize) {
       Swal.fire('Imagen muy grande', 'El tamaño máximo permitido es 2 MB.', 'warning');
       input.value = '';
@@ -158,6 +206,7 @@ export class ProductFormComponent implements OnInit, OnChanges {
     this.fotoPreview.set(null);
     this.form.patchValue({ foto: '' });
     this.form.markAsDirty();
+
     const input = document.querySelector<HTMLInputElement>('.foto-file-input');
     if (input) input.value = '';
   }
@@ -170,11 +219,13 @@ export class ProductFormComponent implements OnInit, OnChanges {
   getFieldError(field: string): string {
     const control = this.form.get(field);
     if (!control?.touched || !control.errors) return '';
+
     const errors = control.errors;
     if (errors['required']) return 'Este campo es obligatorio.';
     if (errors['minlength']) return `Escribe al menos ${errors['minlength'].requiredLength} caracteres.`;
     if (errors['maxlength']) return `El máximo permitido es ${errors['maxlength'].requiredLength} caracteres.`;
     if (errors['min']) return `El valor mínimo permitido es ${errors['min'].min}.`;
+    if (errors['pattern'] && field === 'unidad') return 'La cantidad debe ser un número entero.';
     if (errors['pattern']) return 'Utiliza solo números para el código de barras.';
     return 'Revisa este campo.';
   }
@@ -182,12 +233,14 @@ export class ProductFormComponent implements OnInit, OnChanges {
   getCategoriaSeleccionada(): Categoria | null {
     const rawId = this.form?.get('categoria')?.value;
     if (rawId === null || rawId === undefined || rawId === '') return null;
+
     return this.categorias().find(c => Number(c.idCategoria) === Number(rawId)) ?? null;
   }
 
   getCategoriaStyle(): Record<string, string> {
     const category = this.getCategoriaSeleccionada();
     if (!category?.color) return {};
+
     return {
       backgroundColor: `${category.color}18`,
       color: category.color,
@@ -197,31 +250,37 @@ export class ProductFormComponent implements OnInit, OnChanges {
 
   guardar(): void {
     if (this.saving()) return;
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       Swal.fire('Formulario incompleto', 'Revisa los campos marcados antes de continuar.', 'warning');
       return;
     }
 
+    const productId = this.product?.idProducto;
+    const updating = this.isEdit && productId != null;
     const value = this.form.getRawValue();
-    const body = {
+
+    const body: any = {
       articulo: String(value.articulo).trim(),
       descripcion: String(value.descripcion ?? '').trim(),
       precio: Number(value.precio),
-      unidad: Number(value.unidad),
       codigoBarras: String(value.codigoBarras ?? '').trim() || undefined,
       foto: value.foto || undefined,
       categoria: Number(value.categoria),
       unidadMedida: Number(value.unidadMedida)
     };
 
-    const productId = this.product?.idProducto;
-    const updating = this.isEdit && productId != null;
+    if (!updating) {
+      body.unidad = Number(value.unidad);
+    }
+
     const operation = updating
       ? this.productSvc.update(productId!, body)
       : this.productSvc.create(body);
 
     this.saving.set(true);
+
     operation.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         Swal.fire({
@@ -236,17 +295,20 @@ export class ProductFormComponent implements OnInit, OnChanges {
       error: (error) => Swal.fire({
         icon: 'error',
         title: 'No se pudo guardar el producto',
-        text: (typeof error?.error === 'string' ? error.error : error?.error?.message) || 'Verifica los datos e inténtalo nuevamente.'
+        text: (typeof error?.error === 'string' ? error.error : error?.error?.message)
+          || 'Verifica los datos e inténtalo nuevamente.'
       })
     });
   }
 
   cancelar(): void {
     if (this.saving()) return;
-    if (!this.form.dirty) {
+
+    if (!this.isEdit || !this.form.dirty) {
       this.cancelled.emit();
       return;
     }
+
     Swal.fire({
       title: '¿Descartar cambios?',
       text: 'Los cambios que no guardaste se perderán.',

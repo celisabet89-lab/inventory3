@@ -140,7 +140,7 @@
                 <tr>
                   <td>{{ r.fechaHora | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ r.tecnicoNombre }}</td><td>{{ rolDe(r) }}</td><td>{{ nombreProducto(r) }}</td>
                   <td class="n"><strong>{{ r.cantidad }}</strong></td>
-                  <td><span class="pill" [class.inst]="r.tipo === 'INSTALACION'" [class.mant]="r.tipo === 'MANTENIMIENTO'">{{ etiquetaTipo(r.tipo) }}</span></td>
+                  <td><span class="pill" [class.inst]="r.tipo === 'INSTALACION'" [class.mant]="r.tipo === 'MANTENIMIENTO' || r.tipo === 'OTROS'">{{ etiquetaTipo(r.tipo) }}</span></td>
                   <td>{{ r.clienteNombre }}</td><td>{{ zonaDe(r) }}</td><td>{{ r.clienteCi }}</td><td>{{ contrato(r) }}</td><td>{{ r.detalle }}</td>
                 </tr>
               }
